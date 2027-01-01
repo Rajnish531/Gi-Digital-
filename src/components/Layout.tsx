@@ -1,6 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { Menu, MessageCircle, X } from 'lucide-react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { Menu, MessageCircle, MessageSquarePlus, X } from 'lucide-react';
 import { ReadingProgressBar } from './ScrollReveal.tsx';
+
+const EnquiryModal = lazy(() =>
+  import('./EnquiryModal.tsx').then((m) => ({ default: m.EnquiryModal })),
+);
 
 interface LayoutProps {
   currentPath: string;
@@ -18,6 +22,7 @@ const NAV_ITEMS = [
 
 export function Layout({ currentPath, navigate, children }: LayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
 
   const rawWhatsApp = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) ?? '';
   const cleanWhatsApp = rawWhatsApp.replace(/\D+/g, '');
@@ -32,8 +37,17 @@ export function Layout({ currentPath, navigate, children }: LayoutProps) {
     navigate(href);
   };
 
+  const showQuickEnquiry =
+    currentPath !== '/admin' && currentPath !== '/contact' && !currentPath.startsWith('/reports/');
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF6F0] text-[#242326]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-[#681F43] focus:text-[#FAF6F0] focus:rounded-sm focus:text-sm focus:font-semibold"
+      >
+        Skip to main content
+      </a>
       <ReadingProgressBar />
       {/* Strict 3-zone Top Bar Contract */}
       <header className="sticky top-0 z-40 bg-[#FAF6F0]/95 backdrop-blur-sm border-b border-[#E4DAC9]">
@@ -74,6 +88,7 @@ export function Layout({ currentPath, navigate, children }: LayoutProps) {
                     e.preventDefault();
                     handleLinkClick(item.href);
                   }}
+                  aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                     active
                       ? 'text-[#681F43] border-[#681F43]'
@@ -138,7 +153,9 @@ export function Layout({ currentPath, navigate, children }: LayoutProps) {
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1">
+        {children}
+      </main>
 
       <footer className="bg-[#242326] text-[#F3EBDD] border-t border-[#43162F] mt-20">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16 grid grid-cols-1 md:grid-cols-12 gap-12">
@@ -387,6 +404,25 @@ export function Layout({ currentPath, navigate, children }: LayoutProps) {
           </div>
         </div>
       </footer>
+
+      {showQuickEnquiry && (
+        <button
+          type="button"
+          onClick={() => setEnquiryOpen(true)}
+          className="no-print fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 inline-flex items-center gap-2 p-3 sm:px-4 sm:py-3 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] border border-[#C79A62]/60 shadow-lg rounded-sm transition-colors"
+          aria-label="Open quick enquiry form"
+          title="Quick Enquiry"
+        >
+          <MessageSquarePlus className="w-5 h-5 sm:w-4 sm:h-4 text-[#C79A62]" />
+          <span className="hidden sm:inline">Quick Enquiry</span>
+        </button>
+      )}
+
+      {enquiryOpen && (
+        <Suspense fallback={null}>
+          <EnquiryModal open={enquiryOpen} onClose={() => setEnquiryOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

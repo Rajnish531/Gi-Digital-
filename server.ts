@@ -40,6 +40,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = Number(process.env['PORT'] ?? 3000);
 const isProd = process.env['NODE_ENV'] === 'production';
 
@@ -96,19 +97,34 @@ function escapeCsvCell(value: unknown): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
+function normalizeBaseUrl(raw: string | undefined, fallbackReq: express.Request): string {
+  const candidate = (raw ?? '').trim();
+  if (candidate) {
+    const withScheme = /^https?:\/\//i.test(candidate) ? candidate : `https://${candidate}`;
+    try {
+      const parsed = new URL(withScheme);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+      }
+    } catch {
+      // Fall through to request-derived origin
+    }
+  }
+  const host = fallbackReq.get('host') || 'globalinfosoft.in';
+  const proto = fallbackReq.protocol === 'https' ? 'https' : 'http';
+  return `${proto}://${host}`.replace(/\/+$/, '');
+}
+
 // SEO assets: robots.txt and sitemap.xml
 app.get('/robots.txt', (req, res) => {
-  const host = `${req.protocol}://${req.get('host')}`;
+  const baseUrl = normalizeBaseUrl(process.env['VITE_SITE_URL'], req);
   res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: ${host}/sitemap.xml\n`,
+    `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /reports/\nSitemap: ${baseUrl}/sitemap.xml\n`,
   );
 });
 
 app.get('/sitemap.xml', (req, res) => {
-  const baseUrl = (process.env['VITE_SITE_URL'] || `${req.protocol}://${req.get('host')}`).replace(
-    /\/+$/,
-    '',
-  );
+  const baseUrl = normalizeBaseUrl(process.env['VITE_SITE_URL'], req);
   const routes = [
     '/',
     '/services',
@@ -307,7 +323,10 @@ app.get('/api/admin/leads', requireAuth, requireAdmin, async (req: AuthRequest, 
 
 app.get('/api/admin/leads/export.csv', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
   try {
-    const rows = await listLeadsAdmin({ limit: 500 });
+    const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+    const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+    const service = typeof req.query['service'] === 'string' ? req.query['service'] : undefined;
+    const rows = await listLeadsAdmin({ search, status, service, limit: 500 });
     const header = [
       'Reference',
       'Created At',
@@ -427,6 +446,10 @@ app.post('/api/admin/leads/:id/notes', requireAuth, requireAdmin, async (req: Au
   }
   try {
     const note = await addLeadNoteAdmin(id, parsed.data.noteText, req.admin!);
+    if (!note) {
+      res.status(404).json({ error: 'Lead not found.' });
+      return;
+    }
     res.status(201).json({ note });
   } catch (error) {
     console.error('POST /api/admin/leads/:id/notes failed:', error);

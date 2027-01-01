@@ -1,16 +1,52 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Layout } from './components/Layout.tsx';
 import { HomePage } from './pages/HomePage.tsx';
-import { ServicesPage } from './pages/ServicesPage.tsx';
-import { ServiceDetailPage } from './pages/ServiceDetailPage.tsx';
-import { GrowthLabPage } from './pages/GrowthLabPage.tsx';
-import { ContactPage } from './pages/ContactPage.tsx';
-import { PrivacyPolicyPage, TermsPage } from './pages/LegalPages.tsx';
-import { ReportViewPage } from './pages/ReportViewPage.tsx';
-import { AdminPage } from './pages/AdminPage.tsx';
 import { DEFAULT_SERVICES, type ServiceDefinition } from './data/defaultServices.ts';
 import { updatePageMeta, useAppRouter } from './utils/router.ts';
 import { captureUtmAttribution } from './utils/utm.ts';
+
+const ServicesPage = lazy(() =>
+  import('./pages/ServicesPage.tsx').then((m) => ({ default: m.ServicesPage })),
+);
+const ServiceDetailPage = lazy(() =>
+  import('./pages/ServiceDetailPage.tsx').then((m) => ({ default: m.ServiceDetailPage })),
+);
+const GrowthLabPage = lazy(() =>
+  import('./pages/GrowthLabPage.tsx').then((m) => ({ default: m.GrowthLabPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage.tsx').then((m) => ({ default: m.ContactPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import('./pages/LegalPages.tsx').then((m) => ({ default: m.PrivacyPolicyPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/LegalPages.tsx').then((m) => ({ default: m.TermsPage })),
+);
+const ReportViewPage = lazy(() =>
+  import('./pages/ReportViewPage.tsx').then((m) => ({ default: m.ReportViewPage })),
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage.tsx').then((m) => ({ default: m.AdminPage })),
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="max-w-7xl mx-auto px-5 sm:px-8 py-24 flex items-center justify-center"
+    >
+      <div className="flex items-center gap-3 text-sm text-[#5A575E]">
+        <span
+          aria-hidden="true"
+          className="w-4 h-4 rounded-full border-2 border-[#E4DAC9] border-t-[#681F43] animate-spin"
+        />
+        <span>Loading page…</span>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const { route, navigate } = useAppRouter();
@@ -41,7 +77,7 @@ export default function App() {
     };
   }, []);
 
-  // Dynamic per-route SEO title, description, canonical URL
+  // Dynamic per-route SEO title, description, canonical URL, robots policy
   useEffect(() => {
     const p = route.pathname;
     if (p === '/') {
@@ -77,7 +113,16 @@ export default function App() {
         '/contact',
       );
     } else if (p === '/admin') {
-      updatePageMeta('Admin CRM — GI DIGITAL', 'Protected team CRM workspace.', '/admin');
+      updatePageMeta('Admin CRM — GI DIGITAL', 'Protected team CRM workspace.', '/admin', {
+        noIndex: true,
+      });
+    } else if (p.startsWith('/reports/')) {
+      updatePageMeta(
+        'Preliminary Audit Report — GI DIGITAL',
+        'Shareable preliminary Growth Lab audit snapshot.',
+        p,
+        { noIndex: true },
+      );
     } else if (p === '/privacy-policy') {
       updatePageMeta('Privacy Policy — GI DIGITAL', 'How GI DIGITAL handles enquiry data.', p);
     } else if (p === '/terms') {
@@ -141,7 +186,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="px-5 py-2.5 text-sm font-semibold bg-[#681F43] text-[#FAF6F0] rounded-sm"
+          className="px-5 py-2.5 text-sm font-semibold bg-[#681F43] text-[#FAF6F0] rounded-sm hover:bg-[#43162F] transition-colors"
         >
           Back to Home
         </button>
@@ -151,7 +196,7 @@ export default function App() {
 
   return (
     <Layout currentPath={route.pathname} navigate={navigate}>
-      {renderPage()}
+      <Suspense fallback={<RouteLoadingFallback />}>{renderPage()}</Suspense>
     </Layout>
   );
 }

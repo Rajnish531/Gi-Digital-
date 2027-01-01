@@ -154,29 +154,34 @@ export async function listAllServicesAdmin() {
 
 export async function seedDefaultServicesIfEmpty() {
   try {
-    const [{ total }] = await db.select({ total: count() }).from(services);
-    if (Number(total) > 0) return { seeded: false };
+    return await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(72190421)`);
+      const [{ total }] = await tx.select({ total: count() }).from(services);
+      if (Number(total) > 0) return { seeded: false, count: Number(total) };
 
-    for (const s of DEFAULT_SERVICES) {
-      await db
+      await tx
         .insert(services)
-        .values({
-          slug: s.slug,
-          title: s.title,
-          shortTitle: s.shortTitle,
-          summary: s.summary,
-          whoItIsFor: s.whoItIsFor,
-          included: s.included,
-          processSteps: s.processSteps,
-          deliverables: s.deliverables,
-          faqs: s.faqs,
-          relatedToolId: s.relatedToolId,
-          sortOrder: s.sortOrder,
-          isActive: true,
-        })
+        .values(
+          DEFAULT_SERVICES.map((s) => ({
+            slug: s.slug,
+            title: s.title,
+            shortTitle: s.shortTitle,
+            summary: s.summary,
+            whoItIsFor: s.whoItIsFor,
+            included: s.included,
+            processSteps: s.processSteps,
+            deliverables: s.deliverables,
+            faqs: s.faqs,
+            relatedToolId: s.relatedToolId,
+            sortOrder: s.sortOrder,
+            isActive: true,
+          })),
+        )
         .onConflictDoNothing({ target: services.slug });
-    }
-    return { seeded: true };
+
+      const [{ seededTotal }] = await tx.select({ seededTotal: count() }).from(services);
+      return { seeded: true, count: Number(seededTotal) };
+    });
   } catch (error) {
     console.error('Database seed services failed:', error);
     throw new Error('Database query failed. Please try again later.', { cause: error });
@@ -538,6 +543,13 @@ export async function addLeadNoteAdmin(
   actor: { id: string; uid: string; email: string },
 ) {
   try {
+    const [existingLead] = await db
+      .select({ id: leads.id })
+      .from(leads)
+      .where(eq(leads.id, leadId))
+      .limit(1);
+    if (!existingLead) return null;
+
     const [note] = await db
       .insert(leadNotes)
       .values({

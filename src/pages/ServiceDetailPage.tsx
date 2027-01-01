@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { ServiceDefinition } from '../data/defaultServices.ts';
 import { LeadCaptureForm } from '../components/LeadCaptureForm.tsx';
+import { ServiceVisual } from '../components/ServiceVisuals.tsx';
 
 interface ServiceDetailPageProps {
   service: ServiceDefinition;
@@ -23,41 +24,57 @@ export function ServiceDetailPage({ service, navigate }: ServiceDetailPageProps)
 
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-16 space-y-16">
-      <div className="space-y-6 max-w-4xl">
-        <button
-          type="button"
-          onClick={() => navigate('/services')}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#681F43] hover:text-[#43162F]"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to all services
-        </button>
-
-        <p className="text-xs font-semibold tracking-wider text-[#9F7541]">
-          {service.shortTitle} · GI DIGITAL
-        </p>
-
-        <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#242326] text-balance leading-tight">
-          {service.title}
-        </h1>
-
-        <p className="text-base sm:text-lg text-[#5A575E] leading-relaxed">{service.summary}</p>
-
-        <div className="flex flex-wrap items-center gap-3.5 pt-2">
-          <a
-            href="#request-proposal"
-            className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm transition-colors"
-          >
-            Request a Proposal
-            <ArrowRight className="w-4 h-4" />
-          </a>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="lg:col-span-6 space-y-6 animate-gi-fade-up">
           <button
             type="button"
-            onClick={() => navigate(`/growth-lab?tool=${service.relatedToolId}`)}
-            className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] rounded-sm transition-colors"
+            onClick={() => navigate('/services')}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#681F43] hover:text-[#43162F]"
           >
-            Open Free {toolLabel}
+            <ArrowLeft className="w-4 h-4" />
+            Back to all services
           </button>
+
+          <p className="text-xs font-semibold tracking-wider text-[#9F7541]">
+            {service.shortTitle} · GI DIGITAL
+          </p>
+
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#242326] text-balance leading-tight">
+            {service.title}
+          </h1>
+
+          <p className="text-base sm:text-lg text-[#5A575E] leading-relaxed">{service.summary}</p>
+
+          <div className="flex flex-wrap items-center gap-3.5 pt-2">
+            <a
+              href="#request-proposal"
+              className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm transition-colors"
+            >
+              Request a Proposal
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <button
+              type="button"
+              onClick={() => navigate(`/growth-lab?tool=${service.relatedToolId}`)}
+              className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] rounded-sm transition-colors"
+            >
+              Open Free {toolLabel}
+            </button>
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 relative animate-gi-hero-settle">
+          <div
+            aria-hidden="true"
+            className="hidden sm:block absolute -bottom-2.5 -right-2.5 top-3 left-3 border border-[#C79A62]/45 rounded-sm pointer-events-none"
+          />
+          <div className="relative">
+            <ServiceVisual
+              slug={service.slug}
+              variant="feature"
+              priority
+            />
+          </div>
         </div>
       </div>
 

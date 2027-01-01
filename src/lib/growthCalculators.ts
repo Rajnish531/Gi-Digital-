@@ -318,10 +318,7 @@ export function analyzeSocialAudit(input: SocialAuditInput): SocialAuditOutput {
     {
       id: 'social_metrics',
       label: 'Account Metrics Verification',
-      status:
-        typeof input.suppliedFollowers === 'number' || input.suppliedAvgEngagement?.trim()
-          ? 'not_verified'
-          : 'not_verified',
+      status: 'not_verified',
       source:
         typeof input.suppliedFollowers === 'number' || input.suppliedAvgEngagement?.trim()
           ? 'customer_provided'

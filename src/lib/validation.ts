@@ -22,7 +22,25 @@ export const leadCreateSchema = z.object({
     .optional()
     .or(z.literal('')),
   email: z.string().trim().email('Enter a valid email address').max(160).optional().or(z.literal('')),
-  websiteUrl: z.string().trim().max(500).optional().or(z.literal('')),
+  websiteUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+      (val) => {
+        if (!val) return true;
+        const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(val) ? val : `https://${val}`;
+        try {
+          const parsed = new URL(candidate);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      'Please enter a valid http:// or https:// website URL.',
+    )
+    .optional()
+    .or(z.literal('')),
   city: z.string().trim().max(100).optional().or(z.literal('')),
   country: z.string().trim().max(100).optional().or(z.literal('India')),
   interestedService: z.string().trim().min(2, 'Please select an interested service').max(160),
@@ -67,7 +85,13 @@ export const auditSaveSchema = z.object({
 export const leadUpdateSchema = z.object({
   status: z.enum(LEAD_STATUSES).optional(),
   assignedTo: z.string().uuid().nullable().optional(),
-  followUpDate: z.string().trim().max(32).nullable().optional(),
+  followUpDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Follow-up date must use YYYY-MM-DD format.')
+    .nullable()
+    .optional()
+    .or(z.literal('')),
   followUpStatus: z.enum(['Pending', 'Scheduled', 'Completed', 'Overdue', 'None']).optional(),
 });
 

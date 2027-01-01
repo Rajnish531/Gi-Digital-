@@ -19,12 +19,12 @@ export function ContactPage({ defaultService, defaultUrl, auditReference }: Cont
   return (
     <div className="max-w-7xl mx-auto px-5 sm:px-8 py-14 sm:py-20">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        <div className="lg:col-span-5 space-y-8">
+        <div className="lg:col-span-5 space-y-8 animate-gi-fade-up">
           <div className="space-y-4">
             <p className="text-xs font-semibold tracking-wider text-[#9F7541]">
               Contact &amp; Proposals
             </p>
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#242326] text-balance">
+            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#242326] text-balance leading-[1.08]">
               Let’s plan practical, measurable growth.
             </h1>
             <p className="text-sm sm:text-base text-[#5A575E] leading-relaxed">
@@ -32,6 +32,25 @@ export function ContactPage({ defaultService, defaultUrl, auditReference }: Cont
               detailed review of a preliminary Growth Lab audit. Every enquiry is reviewed by a
               human strategist.
             </p>
+          </div>
+
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute -bottom-2.5 -right-2.5 top-3 left-3 border border-[#C79A62]/45 rounded-sm pointer-events-none"
+            />
+            <div className="relative aspect-[16/10] rounded-sm overflow-hidden border border-[#E4DAC9] bg-[#F3EBDD] shadow-[0_18px_36px_-26px_rgba(36,35,38,0.35)]">
+              <img
+                src="/assets/3d/agency-methodology.webp"
+                alt="GI DIGITAL strategy consultation studio with warm ivory walls, burgundy chairs, dark graphite table, and copper light"
+                width={1000}
+                height={625}
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
 
           <div className="space-y-5 pt-6 border-t border-[#E4DAC9] text-sm">

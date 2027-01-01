@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   Bell,
+  Briefcase,
   Copy,
   Database,
   Download,
@@ -12,6 +13,7 @@ import {
   Lock,
   LogOut,
   MessageCircle,
+  RefreshCw,
   Search,
   Settings,
   Users,
@@ -19,7 +21,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { auth, authFetch, logOut, signInWithGoogle } from '../lib/firebase.ts';
-import { LEAD_STATUSES } from '../data/defaultServices.ts';
+import { DEFAULT_SERVICES, LEAD_STATUSES } from '../data/defaultServices.ts';
 
 interface AdminProfile {
   id: string;
@@ -118,6 +120,7 @@ interface TeamMember {
 type AdminTab =
   | 'overview'
   | 'leads'
+  | 'clients'
   | 'audits'
   | 'notifications'
   | 'services'
@@ -145,8 +148,10 @@ export function AdminPage({ navigate }: AdminPageProps) {
   } | null>(null);
 
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [clients, setClients] = useState<LeadRow[]>([]);
   const [leadSearch, setLeadSearch] = useState('');
   const [leadStatusFilter, setLeadStatusFilter] = useState('All');
+  const [leadServiceFilter, setLeadServiceFilter] = useState('All');
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(null);
   const [selectedLeadDetail, setSelectedLeadDetail] = useState<{
     lead: LeadRow;
@@ -162,6 +167,8 @@ export function AdminPage({ navigate }: AdminPageProps) {
   const [banner, setBanner] = useState<string | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loadingLeads, setLoadingLeads] = useState(false);
+  const leadsRequestSeq = useRef(0);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
@@ -219,20 +226,52 @@ export function AdminPage({ navigate }: AdminPageProps) {
     }
   }, []);
 
-  const loadLeads = useCallback(async () => {
+  const loadLeads = useCallback(
+    async (overrides?: { search?: string; status?: string; service?: string }) => {
+      const seq = ++leadsRequestSeq.current;
+      setLoadingLeads(true);
+      setDataError(null);
+      try {
+        const searchVal = overrides?.search ?? leadSearch;
+        const statusVal = overrides?.status ?? leadStatusFilter;
+        const serviceVal = overrides?.service ?? leadServiceFilter;
+        const params = new URLSearchParams();
+        if (searchVal.trim()) params.set('search', searchVal.trim());
+        if (statusVal !== 'All') params.set('status', statusVal);
+        if (serviceVal !== 'All') params.set('service', serviceVal);
+        const res = await authFetch(`/api/admin/leads?${params.toString()}`);
+        if (!res.ok) throw new Error('Unable to load leads.');
+        const data = await res.json();
+        if (seq === leadsRequestSeq.current) {
+          setLeads(data.leads ?? []);
+        }
+      } catch (err) {
+        if (seq === leadsRequestSeq.current) {
+          setDataError(err instanceof Error ? err.message : 'Unable to fetch leads.');
+        }
+      } finally {
+        if (seq === leadsRequestSeq.current) {
+          setLoadingLeads(false);
+        }
+      }
+    },
+    [leadSearch, leadStatusFilter, leadServiceFilter],
+  );
+
+  const loadLeadsRef = useRef(loadLeads);
+  loadLeadsRef.current = loadLeads;
+
+  const loadClients = useCallback(async () => {
     setDataError(null);
     try {
-      const params = new URLSearchParams();
-      if (leadSearch.trim()) params.set('search', leadSearch.trim());
-      if (leadStatusFilter !== 'All') params.set('status', leadStatusFilter);
-      const res = await authFetch(`/api/admin/leads?${params.toString()}`);
-      if (!res.ok) throw new Error('Unable to load leads.');
+      const res = await authFetch('/api/admin/leads?status=Converted');
+      if (!res.ok) throw new Error('Unable to load converted client records.');
       const data = await res.json();
-      setLeads(data.leads ?? []);
+      setClients(data.leads ?? []);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Unable to fetch leads.');
+      setDataError(err instanceof Error ? err.message : 'Unable to load client records.');
     }
-  }, [leadSearch, leadStatusFilter]);
+  }, []);
 
   const loadLeadDetail = useCallback(async (id: string) => {
     try {
@@ -247,37 +286,39 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
   const loadTabContent = useCallback(async () => {
     if (!admin) return;
-    if (tab === 'overview') await loadDashboard();
-    if (tab === 'leads') await loadLeads();
-    if (tab === 'audits') {
-      const res = await authFetch('/api/admin/audits');
-      if (res.ok) {
+    setDataError(null);
+    try {
+      if (tab === 'overview') await loadDashboard();
+      if (tab === 'leads') await loadLeadsRef.current();
+      if (tab === 'clients') await loadClients();
+      if (tab === 'audits') {
+        const res = await authFetch('/api/admin/audits');
+        if (!res.ok) throw new Error('Unable to load audit records.');
         const d = await res.json();
         setAudits(d.audits ?? []);
       }
-    }
-    if (tab === 'notifications') {
-      const res = await authFetch('/api/admin/notifications');
-      if (res.ok) {
+      if (tab === 'notifications') {
+        const res = await authFetch('/api/admin/notifications');
+        if (!res.ok) throw new Error('Unable to load notifications.');
         const d = await res.json();
         setNotifications(d.notifications ?? []);
       }
-    }
-    if (tab === 'services') {
-      const res = await authFetch('/api/admin/services');
-      if (res.ok) {
+      if (tab === 'services') {
+        const res = await authFetch('/api/admin/services');
+        if (!res.ok) throw new Error('Unable to load services.');
         const d = await res.json();
         setServicesList(d.services ?? []);
       }
-    }
-    if (tab === 'activity') {
-      const res = await authFetch('/api/admin/activity');
-      if (res.ok) {
+      if (tab === 'activity') {
+        const res = await authFetch('/api/admin/activity');
+        if (!res.ok) throw new Error('Unable to load activity log.');
         const d = await res.json();
         setActivityLogs(d.logs ?? []);
       }
+    } catch (err) {
+      setDataError(err instanceof Error ? err.message : 'Unable to load section data.');
     }
-  }, [admin, tab, loadDashboard, loadLeads]);
+  }, [admin, tab, loadDashboard, loadClients]);
 
   useEffect(() => {
     void loadTabContent();
@@ -309,7 +350,8 @@ export function AdminPage({ navigate }: AdminPageProps) {
       body: JSON.stringify(patch),
     });
     if (!res.ok) {
-      setDataError('Failed to update lead.');
+      const errData = await res.json().catch(() => ({}));
+      setDataError(errData?.error || 'Failed to update lead.');
       return;
     }
     setBanner('Lead updated.');
@@ -360,7 +402,8 @@ export function AdminPage({ navigate }: AdminPageProps) {
       }),
     });
     if (!res.ok) {
-      setDataError('Could not save service update.');
+      const errData = await res.json().catch(() => ({}));
+      setDataError(errData?.error || 'Could not save service update.');
       return;
     }
     setBanner(`Saved changes to ${service.shortTitle}.`);
@@ -376,9 +419,34 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
   const copyContact = async (lead: LeadRow) => {
     const text = `${lead.fullName} (${lead.businessName})\nPhone: ${lead.mobile}\nWhatsApp: ${lead.whatsapp || lead.mobile}\nEmail: ${lead.email || 'N/A'}\nService: ${lead.interestedService}\nRef: ${lead.referenceCode}`;
-    await navigator.clipboard.writeText(text);
-    setCopiedId(lead.id);
-    setTimeout(() => setCopiedId(null), 1500);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(lead.id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      setDataError('Clipboard access was blocked by the browser.');
+    }
+  };
+
+  const buildFilteredCsvUrl = () => {
+    const params = new URLSearchParams();
+    if (leadSearch.trim()) params.set('search', leadSearch.trim());
+    if (leadStatusFilter !== 'All') params.set('status', leadStatusFilter);
+    if (leadServiceFilter !== 'All') params.set('service', leadServiceFilter);
+    const qs = params.toString();
+    return `/api/admin/leads/export.csv${qs ? `?${qs}` : ''}`;
+  };
+
+  const getSafeHttpUrl = (raw: string | null): string | null => {
+    if (!raw) return null;
+    const trimmed = raw.trim();
+    const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const parsed = new URL(candidate);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
   };
 
   if (!authReady || verifying) {
@@ -464,6 +532,7 @@ export function AdminPage({ navigate }: AdminPageProps) {
   const navItems: Array<{ id: AdminTab; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'leads', label: 'Leads CRM', icon: Users },
+    { id: 'clients', label: 'Clients', icon: Briefcase },
     { id: 'audits', label: 'Audits', icon: FileText },
     { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'services', label: 'Services CMS', icon: Settings },
@@ -542,19 +611,29 @@ export function AdminPage({ navigate }: AdminPageProps) {
                 <h1 className="font-display text-3xl font-semibold text-[#242326]">
                   CRM Overview
                 </h1>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleDownloadAuthorized(
-                      '/api/admin/leads/export.csv',
-                      'gi-digital-leads.csv',
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#43162F] text-[#FAF6F0] rounded-sm"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Export Leads CSV
-                </button>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboard()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[#D8CCB8] bg-white hover:bg-[#FAF6F0] text-[#43162F] rounded-sm"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    Refresh
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleDownloadAuthorized(
+                        '/api/admin/leads/export.csv',
+                        'gi-digital-leads.csv',
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#43162F] text-[#FAF6F0] rounded-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Export Leads CSV
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -578,18 +657,52 @@ export function AdminPage({ navigate }: AdminPageProps) {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 space-y-4">
-                <h2 className="text-sm font-semibold text-[#242326]">Pipeline by Status</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-                  {LEAD_STATUSES.map((st) => (
-                    <div key={st} className="p-3 bg-[#FAF6F0] rounded-sm">
-                      <div className="text-[11px] text-[#5A575E] truncate">{st}</div>
-                      <div className="font-mono-tabular text-xl font-semibold text-[#242326]">
-                        {dashboard?.byStatus[st] ?? 0}
-                      </div>
-                    </div>
-                  ))}
+              <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 space-y-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-[#242326]">Pipeline by Status</h2>
+                  <span className="text-xs text-[#5A575E] font-mono-tabular">
+                    {dashboard?.totalLeads ?? 0} total enquiries
+                  </span>
                 </div>
+                {dashboard && dashboard.totalLeads > 0 ? (
+                  <div className="space-y-3">
+                    {LEAD_STATUSES.map((st, idx) => {
+                      const val = dashboard.byStatus[st] ?? 0;
+                      const pct = Math.round((val / Math.max(1, dashboard.totalLeads)) * 100);
+                      const barColor =
+                        st === 'Converted'
+                          ? 'bg-[#681F43]'
+                          : st === 'Qualified' || st === 'Proposal Sent' || st === 'Negotiation'
+                            ? 'bg-[#C79A62]'
+                            : st === 'Lost'
+                              ? 'bg-[#5A575E]/60'
+                              : idx === 0
+                                ? 'bg-[#43162F]'
+                                : 'bg-[#9F7541]';
+                      return (
+                        <div key={st} className="grid grid-cols-12 items-center gap-3 text-xs">
+                          <span className="col-span-4 sm:col-span-3 font-medium text-[#242326] truncate">
+                            {st}
+                          </span>
+                          <div className="col-span-6 sm:col-span-7 h-2.5 bg-[#F3EBDD] rounded-sm overflow-hidden">
+                            <div
+                              className={`h-full ${barColor} rounded-sm transition-all duration-500`}
+                              style={{ width: `${Math.max(val > 0 ? 4 : 0, pct)}%` }}
+                            />
+                          </div>
+                          <span className="col-span-2 text-right font-mono-tabular text-[#242326]">
+                            {val} <span className="text-[#5A575E]">({pct}%)</span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#5A575E] bg-[#FAF6F0] border border-[#E4DAC9] rounded-sm p-4">
+                    Real pipeline distribution bars will appear here once enquiries are saved in
+                    PostgreSQL.
+                  </p>
+                )}
               </div>
 
               <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 space-y-4">
@@ -653,14 +766,14 @@ export function AdminPage({ navigate }: AdminPageProps) {
                   type="button"
                   onClick={() =>
                     void handleDownloadAuthorized(
-                      '/api/admin/leads/export.csv',
+                      buildFilteredCsvUrl(),
                       'gi-digital-leads.csv',
                     )
                   }
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#43162F] text-[#FAF6F0] rounded-sm self-start"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Export CSV
+                  Export Filtered CSV
                 </button>
               </div>
 
@@ -680,7 +793,12 @@ export function AdminPage({ navigate }: AdminPageProps) {
                 </div>
                 <select
                   value={leadStatusFilter}
-                  onChange={(e) => setLeadStatusFilter(e.target.value)}
+                  aria-label="Filter leads by status"
+                  onChange={(e) => {
+                    const nextStatus = e.target.value;
+                    setLeadStatusFilter(nextStatus);
+                    void loadLeads({ status: nextStatus });
+                  }}
                   className="px-3 py-2.5 text-sm bg-white border border-[#D8CCB8] rounded-sm"
                 >
                   <option value="All">All Statuses</option>
@@ -690,12 +808,32 @@ export function AdminPage({ navigate }: AdminPageProps) {
                     </option>
                   ))}
                 </select>
+                <select
+                  value={leadServiceFilter}
+                  aria-label="Filter leads by service"
+                  onChange={(e) => {
+                    const nextService = e.target.value;
+                    setLeadServiceFilter(nextService);
+                    void loadLeads({ service: nextService });
+                  }}
+                  className="px-3 py-2.5 text-sm bg-white border border-[#D8CCB8] rounded-sm"
+                >
+                  <option value="All">All Services</option>
+                  {DEFAULT_SERVICES.map((s) => (
+                    <option key={s.slug} value={s.shortTitle}>
+                      {s.shortTitle}
+                    </option>
+                  ))}
+                  <option value="Complete Growth Retainer">Complete Growth Retainer</option>
+                  <option value="Detailed Audit Review">Detailed Audit Review</option>
+                </select>
                 <button
                   type="button"
+                  disabled={loadingLeads}
                   onClick={() => void loadLeads()}
-                  className="px-4 py-2.5 text-sm font-semibold bg-[#681F43] text-[#FAF6F0] rounded-sm"
+                  className="px-4 py-2.5 text-sm font-semibold bg-[#681F43] text-[#FAF6F0] rounded-sm disabled:opacity-60"
                 >
-                  Filter
+                  {loadingLeads ? 'Filtering…' : 'Filter'}
                 </button>
               </div>
 
@@ -725,10 +863,19 @@ export function AdminPage({ navigate }: AdminPageProps) {
                             }`}
                           >
                             <td className="py-3 px-4">
-                              <div className="font-semibold text-[#242326]">{lead.businessName}</div>
-                              <div className="text-xs text-[#5A575E]">
-                                {lead.fullName} · {lead.referenceCode}
-                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedLeadId(lead.id);
+                                }}
+                                className="text-left focus:outline-none focus-visible:underline"
+                              >
+                                <div className="font-semibold text-[#242326]">{lead.businessName}</div>
+                                <div className="text-xs text-[#5A575E]">
+                                  {lead.fullName} · {lead.referenceCode}
+                                </div>
+                              </button>
                             </td>
                             <td className="py-3 px-4 text-xs text-[#242326]">
                               {lead.interestedService}
@@ -783,14 +930,46 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
                       <div className="text-xs space-y-1.5 text-[#242326]">
                         <div>
-                          Mobile: <span className="font-mono-tabular">{selectedLeadDetail.lead.mobile}</span>
+                          Mobile:{' '}
+                          <a
+                            href={`tel:${selectedLeadDetail.lead.mobile.replace(/[^\d+]/g, '')}`}
+                            className="font-mono-tabular underline underline-offset-2 text-[#681F43]"
+                          >
+                            {selectedLeadDetail.lead.mobile}
+                          </a>
                         </div>
                         {selectedLeadDetail.lead.email && (
-                          <div>Email: {selectedLeadDetail.lead.email}</div>
+                          <div>
+                            Email:{' '}
+                            <a
+                              href={`mailto:${selectedLeadDetail.lead.email}`}
+                              className="underline underline-offset-2 text-[#681F43]"
+                            >
+                              {selectedLeadDetail.lead.email}
+                            </a>
+                          </div>
                         )}
-                        {selectedLeadDetail.lead.websiteUrl && (
-                          <div>Website: {selectedLeadDetail.lead.websiteUrl}</div>
-                        )}
+                        {(() => {
+                          const safeSite = getSafeHttpUrl(selectedLeadDetail.lead.websiteUrl);
+                          if (!selectedLeadDetail.lead.websiteUrl) return null;
+                          return (
+                            <div>
+                              Website:{' '}
+                              {safeSite ? (
+                                <a
+                                  href={safeSite}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="underline underline-offset-2 text-[#681F43] break-all"
+                                >
+                                  {selectedLeadDetail.lead.websiteUrl}
+                                </a>
+                              ) : (
+                                <span>{selectedLeadDetail.lead.websiteUrl}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
                         <div>
                           Location: {[selectedLeadDetail.lead.city, selectedLeadDetail.lead.country].filter(Boolean).join(', ')}
                         </div>
@@ -839,10 +1018,11 @@ export function AdminPage({ navigate }: AdminPageProps) {
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-[#E4DAC9]">
                         <div>
-                          <label className="block text-xs font-semibold text-[#43162F] mb-1">
+                          <label htmlFor="admin-lead-status" className="block text-xs font-semibold text-[#43162F] mb-1">
                             Status
                           </label>
                           <select
+                            id="admin-lead-status"
                             value={selectedLeadDetail.lead.status}
                             onChange={(e) =>
                               void handleUpdateLead(selectedLeadDetail.lead.id, {
@@ -860,10 +1040,11 @@ export function AdminPage({ navigate }: AdminPageProps) {
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-[#43162F] mb-1">
+                          <label htmlFor="admin-lead-assign" className="block text-xs font-semibold text-[#43162F] mb-1">
                             Assign To
                           </label>
                           <select
+                            id="admin-lead-assign"
                             value={selectedLeadDetail.lead.assignedTo ?? ''}
                             onChange={(e) =>
                               void handleUpdateLead(selectedLeadDetail.lead.id, {
@@ -882,10 +1063,11 @@ export function AdminPage({ navigate }: AdminPageProps) {
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold text-[#43162F] mb-1">
+                          <label htmlFor="admin-lead-followup" className="block text-xs font-semibold text-[#43162F] mb-1">
                             Follow-Up Date
                           </label>
                           <input
+                            id="admin-lead-followup"
                             type="date"
                             value={selectedLeadDetail.lead.followUpDate ?? ''}
                             onChange={(e) =>
@@ -902,7 +1084,11 @@ export function AdminPage({ navigate }: AdminPageProps) {
                       <div className="space-y-3 pt-3 border-t border-[#E4DAC9]">
                         <h3 className="text-xs font-semibold text-[#242326]">Internal Notes</h3>
                         <form onSubmit={handleAddNote} className="flex gap-2">
+                          <label htmlFor="admin-lead-note" className="sr-only">
+                            Add internal follow-up note
+                          </label>
                           <input
+                            id="admin-lead-note"
                             type="text"
                             value={noteInput}
                             onChange={(e) => setNoteInput(e.target.value)}
@@ -937,6 +1123,93 @@ export function AdminPage({ navigate }: AdminPageProps) {
                     </>
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* CLIENTS (Converted Leads) */}
+          {tab === 'clients' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-3xl font-semibold text-[#242326]">
+                    Client Records
+                  </h1>
+                  <p className="text-xs text-[#5A575E] mt-1">
+                    Automatically lists enquiries whose CRM pipeline status is set to Converted.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void loadClients()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[#D8CCB8] bg-white hover:bg-[#FAF6F0] text-[#43162F] rounded-sm"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Refresh
+                </button>
+              </div>
+              <div className="bg-white border border-[#E4DAC9] rounded-sm overflow-x-auto">
+                {clients.length === 0 ? (
+                  <p className="p-8 text-sm text-[#5A575E]">
+                    No converted client records yet. Move a lead&apos;s status to{' '}
+                    <strong>Converted</strong> inside Leads CRM to track it here.
+                  </p>
+                ) : (
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-[#FAF6F0] border-b border-[#E4DAC9] text-xs text-[#5A575E]">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">Client</th>
+                        <th className="py-3 px-4 font-semibold">Service</th>
+                        <th className="py-3 px-4 font-semibold">Contact</th>
+                        <th className="py-3 px-4 font-semibold">Location</th>
+                        <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E4DAC9]">
+                      {clients.map((c) => (
+                        <tr key={c.id}>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#242326]">{c.businessName}</div>
+                            <div className="text-xs text-[#5A575E]">
+                              {c.fullName} · {c.referenceCode}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-[#242326]">
+                            {c.interestedService}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-mono-tabular text-[#5A575E]">
+                            <div>{c.mobile}</div>
+                            {c.email && <div className="font-sans">{c.email}</div>}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-[#5A575E]">
+                            {[c.city, c.country].filter(Boolean).join(', ')}
+                          </td>
+                          <td className="py-3 px-4 text-right space-x-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setTab('leads');
+                                setSelectedLeadId(c.id);
+                              }}
+                              className="text-xs font-semibold text-[#681F43] underline"
+                            >
+                              Open Record
+                            </button>
+                            {c.auditReference && (
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/reports/${c.auditReference}`)}
+                                className="text-xs font-semibold text-[#43162F] underline"
+                              >
+                                Audit
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             </div>
           )}

@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   AlertCircle,
   Download,
+  ExternalLink,
   HelpCircle,
 } from 'lucide-react';
 import {
@@ -23,6 +24,7 @@ interface ToolCallbackProps {
     url: string;
     auditReference: string | null;
   }) => void;
+  navigate: (to: string) => void;
 }
 
 const SOURCE_LABELS = {
@@ -57,7 +59,7 @@ async function persistAuditSnapshot(payload: {
   }
 }
 
-export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
+export function GmbAuditTool({ onRequestReport, navigate }: ToolCallbackProps) {
   const [businessName, setBusinessName] = useState('');
   const [profileUrl, setProfileUrl] = useState('');
   const [city, setCity] = useState('');
@@ -76,13 +78,31 @@ export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
   const [result, setResult] = useState<GmbAuditOutput | null>(null);
   const [auditRef, setAuditRef] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const handleAnalyze = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSaveWarning(null);
     if (!businessName.trim() || !city.trim() || !category.trim()) {
       setError('Please enter business name, city/location, and primary category.');
+      return;
+    }
+
+    const parsedReviews = reviewCount.trim() ? Number(reviewCount) : null;
+    if (parsedReviews !== null && (!Number.isFinite(parsedReviews) || parsedReviews < 0)) {
+      setError('Public review count must be 0 or greater.');
+      return;
+    }
+    const parsedRating = averageRating.trim() ? Number(averageRating) : null;
+    if (
+      parsedRating !== null &&
+      (!Number.isFinite(parsedRating) || parsedRating < 1 || parsedRating > 5)
+    ) {
+      setError('Average rating must be between 1.0 and 5.0.');
       return;
     }
 
@@ -97,8 +117,8 @@ export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
       descriptionLength,
       photoCountRange,
       hasServicesList,
-      reviewCount: reviewCount.trim() ? Number(reviewCount) : null,
-      averageRating: averageRating.trim() ? Number(averageRating) : null,
+      reviewCount: parsedReviews,
+      averageRating: parsedRating,
       respondsToReviews,
       hasLocalLandingPage,
     };
@@ -118,7 +138,37 @@ export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
       limitations: computed.limitations,
     });
     setAuditRef(ref);
+    if (!ref) {
+      setSaveWarning('Checklist generated locally, but saving a shareable reference code failed temporarily.');
+    }
     setSaving(false);
+  };
+
+  const handleExportPdf = async () => {
+    if (!result) return;
+    setPdfError(null);
+    setExportingPdf(true);
+    try {
+      await downloadAuditReportPdf({
+        title: 'Google Business Profile Preliminary Checklist',
+        referenceCode: auditRef,
+        target: `${businessName} — ${city}`,
+        modeLabel: 'Guided / Manual Checklist Audit',
+        generatedAt: new Date().toISOString(),
+        summaryLine: `${result.checklistScore}/100 — ${result.scoreLabel}`,
+        lines: result.items.map((i) => ({
+          label: `${i.label} (${SOURCE_LABELS[i.source]})`,
+          status: i.status,
+          detail: i.detail,
+          recommendation: i.recommendation,
+        })),
+        limitations: result.limitations,
+      });
+    } catch {
+      setPdfError('Could not generate the PDF report right now. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const inputCls =
@@ -345,31 +395,38 @@ export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
               </h3>
               <p className="text-xs text-[#5A575E]">{result.scoreLabel}</p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                downloadAuditReportPdf({
-                  title: 'Google Business Profile Preliminary Checklist',
-                  referenceCode: auditRef,
-                  target: `${businessName} — ${city}`,
-                  modeLabel: 'Guided / Manual Checklist Audit',
-                  generatedAt: new Date().toISOString(),
-                  summaryLine: `${result.checklistScore}/100 — ${result.scoreLabel}`,
-                  lines: result.items.map((i) => ({
-                    label: `${i.label} (${SOURCE_LABELS[i.source]})`,
-                    status: i.status,
-                    detail: i.detail,
-                    recommendation: i.recommendation,
-                  })),
-                  limitations: result.limitations,
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] rounded-sm self-start"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export PDF
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5 self-start">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => void handleExportPdf()}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] disabled:opacity-60 disabled:cursor-not-allowed rounded-sm"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
+              </button>
+              {auditRef && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/reports/${auditRef}`)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#43162F] border border-[#D8CCB8] hover:bg-[#FAF6F0] rounded-sm"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Shareable View
+                </button>
+              )}
+            </div>
           </div>
+          {pdfError && (
+            <div role="alert" className="p-3 text-xs text-[#681F43] bg-[#F5EBF0] border border-[#681F43]/30 rounded-sm">
+              {pdfError}
+            </div>
+          )}
+          {saveWarning && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-sm">
+              {saveWarning}
+            </p>
+          )}
 
           <div className="divide-y divide-[#E4DAC9]">
             {result.items.map((item) => {
@@ -442,7 +499,7 @@ export function GmbAuditTool({ onRequestReport }: ToolCallbackProps) {
   );
 }
 
-export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
+export function SocialAuditTool({ onRequestReport, navigate }: ToolCallbackProps) {
   const [profileUrls, setProfileUrls] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [city, setCity] = useState('');
@@ -455,9 +512,25 @@ export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
   const [followers, setFollowers] = useState('');
   const [result, setResult] = useState<SocialAuditOutput | null>(null);
   const [auditRef, setAuditRef] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saveWarning, setSaveWarning] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setSaveWarning(null);
+    if (!businessType.trim() && !profileUrls.trim()) {
+      setError('Please enter at least your business type or a social profile URL.');
+      return;
+    }
+    const parsedFollowers = followers.trim() ? Number(followers) : null;
+    if (parsedFollowers !== null && (!Number.isFinite(parsedFollowers) || parsedFollowers < 0)) {
+      setError('Followers count must be 0 or greater.');
+      return;
+    }
     const input = {
       profileUrls,
       businessType,
@@ -468,10 +541,11 @@ export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
       consistentBranding,
       contentMixBalanced,
       postingCadence,
-      suppliedFollowers: followers.trim() ? Number(followers) : null,
+      suppliedFollowers: parsedFollowers,
     };
     const out = analyzeSocialAudit(input);
     setResult(out);
+    setSaving(true);
     const ref = await persistAuditSnapshot({
       toolType: 'social_audit',
       mode: 'manual_checklist',
@@ -484,6 +558,37 @@ export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
       limitations: out.limitations,
     });
     setAuditRef(ref);
+    if (!ref) {
+      setSaveWarning('Checklist evaluated locally, but saving a shareable reference code failed temporarily.');
+    }
+    setSaving(false);
+  };
+
+  const handleExportPdf = async () => {
+    if (!result) return;
+    setPdfError(null);
+    setExportingPdf(true);
+    try {
+      await downloadAuditReportPdf({
+        title: 'Social Media Profile Readiness Audit',
+        referenceCode: auditRef,
+        target: profileUrls || businessType || 'Social Media Profile',
+        modeLabel: 'Guided / Manual Checklist Audit',
+        generatedAt: new Date().toISOString(),
+        summaryLine: `${result.checklistScore}/100 — ${result.scoreLabel}`,
+        lines: result.items.map((i) => ({
+          label: `${i.label} (${SOURCE_LABELS[i.source]})`,
+          status: i.status,
+          detail: i.detail,
+          recommendation: i.recommendation,
+        })),
+        limitations: result.limitations,
+      });
+    } catch {
+      setPdfError('Could not generate the PDF report right now. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const inputCls =
@@ -610,41 +715,81 @@ export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
           </label>
         </div>
 
+        {error && (
+          <div role="alert" className="p-3.5 text-sm text-[#681F43] bg-[#F5EBF0] border border-[#681F43]/30 rounded-sm">
+            {error}
+          </div>
+        )}
+
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm"
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] disabled:opacity-60 rounded-sm"
         >
-          Evaluate Profile Checklist
+          {saving ? 'Evaluating Checklist…' : 'Evaluate Profile Checklist'}
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>
 
       {result && (
         <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between border-b border-[#E4DAC9] pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E4DAC9] pb-4">
             <div>
-              <div className="text-xs text-[#9F7541]">Checklist Readiness</div>
+              <div className="text-xs font-mono-tabular text-[#9F7541]">
+                {auditRef ? `Ref ${auditRef} · ` : ''}Checklist Readiness
+              </div>
               <div className="font-display text-2xl font-semibold text-[#242326]">
                 {result.checklistScore}/100
               </div>
               <p className="text-xs text-[#5A575E]">{result.scoreLabel}</p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                onRequestReport({
-                  toolType: 'social_audit',
-                  service: 'Social Media',
-                  url: profileUrls,
-                  auditReference: auditRef,
-                })
-              }
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] rounded-sm"
-            >
-              Request Manual Review
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={exportingPdf}
+                onClick={() => void handleExportPdf()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] disabled:opacity-60 disabled:cursor-not-allowed rounded-sm"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
+              </button>
+              {auditRef && (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/reports/${auditRef}`)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#43162F] border border-[#D8CCB8] hover:bg-[#FAF6F0] rounded-sm"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Shareable View
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  onRequestReport({
+                    toolType: 'social_audit',
+                    service: 'Social Media',
+                    url: profileUrls,
+                    auditReference: auditRef,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm"
+              >
+                Request Manual Review
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
+          {pdfError && (
+            <div role="alert" className="p-3 text-xs text-[#681F43] bg-[#F5EBF0] border border-[#681F43]/30 rounded-sm">
+              {pdfError}
+            </div>
+          )}
+          {saveWarning && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-sm">
+              {saveWarning}
+            </p>
+          )}
 
           <div className="divide-y divide-[#E4DAC9]">
             {result.items.map((item) => (
@@ -673,10 +818,13 @@ export function SocialAuditTool({ onRequestReport }: ToolCallbackProps) {
   );
 }
 
-export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
+export function LandingChecklistTool({ onRequestReport, navigate }: ToolCallbackProps) {
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [savingSnapshot, setSavingSnapshot] = useState(false);
   const [scan, setScan] = useState<SeoAuditResult | null>(null);
+  const [scanRef, setScanRef] = useState<string | null>(null);
+  const [savedRef, setSavedRef] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [manual, setManual] = useState({
     clearOfferAboveFold: false,
@@ -706,6 +854,7 @@ export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
         return;
       }
       setScan(data.result as SeoAuditResult);
+      setScanRef(data.referenceCode ?? null);
     } catch {
       setError('Network error while checking page.');
     } finally {
@@ -714,6 +863,74 @@ export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
   };
 
   const manualDone = Object.values(manual).filter(Boolean).length;
+  const manualLabels: Array<[keyof typeof manual, string]> = [
+    ['clearOfferAboveFold', 'Headline clearly explains the offer and audience above the fold'],
+    ['singleFocusedCta', 'One obvious primary call-to-action matches the traffic source'],
+    ['trustWithoutFakeStats', 'Real credentials, scope, or FAQs address buyer hesitation honestly'],
+    ['shortLeadForm', 'Enquiry form requests only essential fields with explicit consent'],
+    ['whatsappOrPhoneVisible', 'Phone or WhatsApp option is easy to reach on mobile'],
+  ];
+
+  const handleSaveSnapshot = async () => {
+    setError(null);
+    setSavingSnapshot(true);
+    const items = manualLabels.map(([k, label]) => ({
+      id: k,
+      label,
+      status: manual[k] ? 'pass' : 'missing',
+      detail: manual[k] ? 'Confirmed by visitor.' : 'Not yet confirmed.',
+      recommendation: manual[k]
+        ? 'Keep this verified during future page edits.'
+        : 'Review and strengthen this element before scaling paid traffic.',
+    }));
+    const ref = await persistAuditSnapshot({
+      toolType: 'landing_checklist',
+      mode: 'manual_checklist',
+      targetUrl: scan?.finalUrl || url.trim() || null,
+      businessName: scan ? new URL(scan.finalUrl).hostname : 'Landing Page Self-Check',
+      score: Math.round((manualDone / manualLabels.length) * 100),
+      scoreLabel: `${manualDone}/5 UX self-checks complete${scan ? ` · HTML HTTP ${scan.httpStatus}, ${scan.metadata.formsCount} form(s), ${scan.metadata.ctaButtonsCount} button(s)` : ''}`,
+      inputPayload: { url: url.trim(), manual },
+      findingsPayload: { items, htmlSummary: scan?.metadata ?? null },
+      limitations: [
+        'Conversion rate cannot be measured without authorized analytics.',
+        'HTML signal counts reflect initial server-returned markup only.',
+      ],
+    });
+    if (ref) {
+      setSavedRef(ref);
+    } else {
+      setError('Could not save a shareable checklist snapshot right now. Please try again.');
+    }
+    setSavingSnapshot(false);
+  };
+
+  const activeRef = savedRef || scanRef;
+
+  const handleSaveAndExport = async () => {
+    setError(null);
+    try {
+      await downloadAuditReportPdf({
+        title: 'Landing Page Conversion Checklist',
+        referenceCode: activeRef,
+        target: scan?.finalUrl || url || 'Landing Page Self-Check',
+        modeLabel: scan ? 'Hybrid Live HTML + Manual Checklist' : 'Manual Conversion Checklist',
+        generatedAt: new Date().toISOString(),
+        summaryLine: `${manualDone}/5 UX self-checks complete${scan ? ` · HTML HTTP ${scan.httpStatus}, ${scan.metadata.formsCount} form(s), ${scan.metadata.ctaButtonsCount} button(s)` : ''}`,
+        lines: manualLabels.map(([k, label]) => ({
+          label,
+          status: manual[k] ? 'pass' : 'missing',
+          detail: manual[k] ? 'Confirmed by visitor.' : 'Not yet confirmed.',
+        })),
+        limitations: [
+          'Conversion rate cannot be measured without authorized analytics.',
+          'HTML signal counts reflect initial server-returned markup only.',
+        ],
+      });
+    } catch {
+      setError('Could not generate PDF export right now. Please retry.');
+    }
+  };
 
   return (
     <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 sm:p-8 space-y-6">
@@ -745,7 +962,7 @@ export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
         <button
           type="submit"
           disabled={loading}
-          className="px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm whitespace-nowrap"
+          className="px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] disabled:opacity-60 rounded-sm whitespace-nowrap"
         >
           {loading ? 'Checking…' : 'Check HTML Signals'}
         </button>
@@ -791,18 +1008,15 @@ export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
           <h3 className="text-sm font-semibold text-[#242326]">Manual UX Self-Check</h3>
           <span className="text-xs font-mono-tabular text-[#681F43]">{manualDone} of 5 checked</span>
         </div>
-        {[
-          ['clearOfferAboveFold', 'Headline clearly explains the offer and audience above the fold'],
-          ['singleFocusedCta', 'One obvious primary call-to-action matches the traffic source'],
-          ['trustWithoutFakeStats', 'Real credentials, scope, or FAQs address buyer hesitation honestly'],
-          ['shortLeadForm', 'Enquiry form requests only essential fields with explicit consent'],
-          ['whatsappOrPhoneVisible', 'Phone or WhatsApp option is easy to reach on mobile'],
-        ].map(([key, label]) => (
+        {manualLabels.map(([key, label]) => (
           <label key={key} className="flex items-start gap-2.5 text-sm text-[#242326] cursor-pointer">
             <input
               type="checkbox"
-              checked={manual[key as keyof typeof manual]}
-              onChange={(e) => setManual((prev) => ({ ...prev, [key]: e.target.checked }))}
+              checked={manual[key]}
+              onChange={(e) => {
+                setSavedRef(null);
+                setManual((prev) => ({ ...prev, [key]: e.target.checked }));
+              }}
               className="w-4 h-4 mt-0.5 accent-[#681F43]"
             />
             <span>{label}</span>
@@ -812,23 +1026,52 @@ export function LandingChecklistTool({ onRequestReport }: ToolCallbackProps) {
 
       <div className="pt-4 border-t border-[#E4DAC9] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <p className="text-xs text-[#5A575E]">
+          {activeRef ? `Saved Ref ${activeRef} · ` : ''}
           Conversion rate is not measured automatically without authorized analytics.
         </p>
-        <button
-          type="button"
-          onClick={() =>
-            onRequestReport({
-              toolType: 'landing_checklist',
-              service: 'Lead Gen & CRO',
-              url: scan?.finalUrl || url,
-              auditReference: null,
-            })
-          }
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm whitespace-nowrap"
-        >
-          Request Full CRO Review
-          <ArrowRight className="w-4 h-4" />
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={savingSnapshot}
+            onClick={() => void handleSaveSnapshot()}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#43162F] bg-white border border-[#D8CCB8] hover:bg-[#FAF6F0] disabled:opacity-60 rounded-sm whitespace-nowrap"
+          >
+            {savingSnapshot ? 'Saving…' : 'Save Snapshot'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleSaveAndExport()}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] rounded-sm whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Export PDF
+          </button>
+          {activeRef && (
+            <button
+              type="button"
+              onClick={() => navigate(`/reports/${activeRef}`)}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-[#43162F] border border-[#D8CCB8] hover:bg-[#FAF6F0] rounded-sm whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Shareable View
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              onRequestReport({
+                toolType: 'landing_checklist',
+                service: 'Lead Gen & CRO',
+                url: scan?.finalUrl || url,
+                auditReference: activeRef,
+              })
+            }
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm whitespace-nowrap"
+          >
+            Request Full CRO Review
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

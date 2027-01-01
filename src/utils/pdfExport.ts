@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf';
-
 export interface PdfReportLine {
   label: string;
   status: string;
@@ -7,7 +5,7 @@ export interface PdfReportLine {
   recommendation?: string;
 }
 
-export function downloadAuditReportPdf(params: {
+export async function downloadAuditReportPdf(params: {
   title: string;
   referenceCode?: string | null;
   target?: string | null;
@@ -16,7 +14,8 @@ export function downloadAuditReportPdf(params: {
   summaryLine: string;
   lines: PdfReportLine[];
   limitations: string[];
-}) {
+}): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const margin = 44;
   const pageWidth = doc.internal.pageSize.getWidth();

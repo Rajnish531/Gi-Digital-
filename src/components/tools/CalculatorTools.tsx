@@ -134,10 +134,10 @@ export function AdsBudgetPlannerTool({ onRequestReport }: CalcCallbackProps) {
           <input
             id="ads-cpc"
             type="number"
-            step="0.5"
+            step="0.1"
             min={0.5}
             value={assumedCpc}
-            onChange={(e) => setAssumedCpc(Number(e.target.value) || 1)}
+            onChange={(e) => setAssumedCpc(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -149,10 +149,10 @@ export function AdsBudgetPlannerTool({ onRequestReport }: CalcCallbackProps) {
             id="ads-cvr"
             type="number"
             step="0.5"
-            min={0.5}
+            min={0.1}
             max={100}
             value={assumedCvr}
-            onChange={(e) => setAssumedCvr(Number(e.target.value) || 1)}
+            onChange={(e) => setAssumedCvr(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -163,10 +163,10 @@ export function AdsBudgetPlannerTool({ onRequestReport }: CalcCallbackProps) {
           <input
             id="ads-close"
             type="number"
-            min={1}
+            min={0.1}
             max={100}
             value={assumedClose}
-            onChange={(e) => setAssumedClose(Number(e.target.value) || 1)}
+            onChange={(e) => setAssumedClose(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -183,6 +183,12 @@ export function AdsBudgetPlannerTool({ onRequestReport }: CalcCallbackProps) {
           />
         </div>
       </div>
+
+      {(budget <= 0 || assumedCpc < 0.5 || assumedCvr <= 0 || assumedCvr > 100 || assumedClose <= 0 || assumedClose > 100) && (
+        <div role="status" className="p-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-sm">
+          Tip: Enter a positive monthly budget, CPC of at least {sym}0.50, and conversion/close rates between 0.1% and 100% for meaningful scenario ranges.
+        </div>
+      )}
 
       {/* Budget Split */}
       <div className="space-y-3 pt-4 border-t border-[#E4DAC9]">
@@ -271,6 +277,7 @@ export function WhatsAppBuilderTool({ onRequestReport }: CalcCallbackProps) {
   const [service, setService] = useState('your enquiry');
   const [customBody, setCustomBody] = useState(WHATSAPP_TEMPLATES.welcome.body);
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState<string | null>(null);
 
   const resolvedMessage = customBody
     .replaceAll('{{business}}', business || 'our team')
@@ -281,9 +288,14 @@ export function WhatsAppBuilderTool({ onRequestReport }: CalcCallbackProps) {
 
   const handleCopy = async () => {
     if (!linkResult.url) return;
-    await navigator.clipboard.writeText(linkResult.url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCopyError(null);
+    try {
+      await navigator.clipboard.writeText(linkResult.url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopyError('Clipboard access was blocked — please select and copy the URL above manually.');
+    }
   };
 
   return (
@@ -397,8 +409,18 @@ export function WhatsAppBuilderTool({ onRequestReport }: CalcCallbackProps) {
             <div className="bg-white border border-[#D8CCB8] rounded-sm p-4 text-sm text-[#242326] leading-relaxed whitespace-pre-wrap">
               {resolvedMessage}
             </div>
+            {/\{\{[^}]+\}\}/.test(resolvedMessage) && (
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-sm">
+                Heads up: Your message still contains an unrecognized placeholder token (e.g. {'{{custom}}'}).
+              </p>
+            )}
             {linkResult.isValid && linkResult.url ? (
               <div className="space-y-2.5 pt-2">
+                {linkResult.cleanPhone.startsWith('0') && (
+                  <p className="text-xs text-amber-800">
+                    Avoid leading zeroes — use your country code directly (e.g. 91 for India).
+                  </p>
+                )}
                 <div className="text-xs font-mono-tabular text-[#5A575E] break-all bg-white p-2.5 border border-[#E4DAC9] rounded-sm">
                   {linkResult.url}
                 </div>
@@ -421,6 +443,9 @@ export function WhatsAppBuilderTool({ onRequestReport }: CalcCallbackProps) {
                     Test Link
                   </a>
                 </div>
+                {copyError && (
+                  <p className="text-xs text-[#681F43]">{copyError}</p>
+                )}
               </div>
             ) : (
               <p className="text-xs text-[#681F43]">{linkResult.error}</p>
@@ -559,12 +584,14 @@ export function KeywordIdeasTool({ onRequestReport }: CalcCallbackProps) {
 }
 
 export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
+  const [currency, setCurrency] = useState<'INR' | 'USD'>('INR');
   const [spend, setSpend] = useState(40000);
   const [leads, setLeads] = useState(80);
   const [cvr, setCvr] = useState(15);
   const [avgSale, setAvgSale] = useState(12000);
   const [margin, setMargin] = useState(60);
 
+  const sym = currency === 'INR' ? '₹' : '$';
   const metrics = useMemo(
     () =>
       calculateMarketingRoi({
@@ -577,32 +604,60 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
     [spend, leads, cvr, avgSale, margin],
   );
 
+  const hasRangeWarning = spend < 0 || leads < 0 || cvr < 0 || cvr > 100 || avgSale < 0 || margin < 0 || margin > 100;
+
   return (
     <div className="bg-white border border-[#E4DAC9] rounded-sm p-6 sm:p-8 space-y-6">
-      <div className="space-y-1.5">
-        <div className="text-xs font-semibold text-[#9F7541]">
-          Interactive Calculator · Transparent Formulas
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#9F7541]">
+            Interactive Calculator · Transparent Formulas
+          </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#242326]">
+            Marketing ROI Calculator
+          </h2>
+          <p className="text-sm text-[#5A575E] max-w-2xl">
+            Test unit economics using your own figures. This is a user-entered scenario calculator,
+            not a forecast or guaranteed business outcome.
+          </p>
         </div>
-        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#242326]">
-          Marketing ROI Calculator
-        </h2>
-        <p className="text-sm text-[#5A575E] max-w-2xl">
-          Test unit economics using your own figures. This is a user-entered scenario calculator,
-          not a forecast or guaranteed business outcome.
-        </p>
+        <div className="shrink-0">
+          <label htmlFor="roi-currency" className="block text-xs font-semibold text-[#43162F] mb-1">
+            Currency
+          </label>
+          <select
+            id="roi-currency"
+            value={currency}
+            onChange={(e) => {
+              const next = e.target.value as 'INR' | 'USD';
+              setCurrency(next);
+              if (next === 'USD' && spend === 40000) {
+                setSpend(1000);
+                setAvgSale(450);
+              } else if (next === 'INR' && spend === 1000) {
+                setSpend(40000);
+                setAvgSale(12000);
+              }
+            }}
+            className="px-3 py-2 text-xs font-mono-tabular bg-[#FAF6F0] border border-[#D8CCB8] rounded-sm"
+          >
+            <option value="INR">INR (₹)</option>
+            <option value="USD">USD ($)</option>
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div>
           <label htmlFor="roi-spend" className="block text-xs font-semibold text-[#43162F] mb-1.5">
-            Marketing Spend
+            Marketing Spend ({sym})
           </label>
           <input
             id="roi-spend"
             type="number"
             min={0}
             value={spend}
-            onChange={(e) => setSpend(Number(e.target.value) || 0)}
+            onChange={(e) => setSpend(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -615,7 +670,7 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
             type="number"
             min={0}
             value={leads}
-            onChange={(e) => setLeads(Number(e.target.value) || 0)}
+            onChange={(e) => setLeads(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -629,20 +684,20 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
             min={0}
             max={100}
             value={cvr}
-            onChange={(e) => setCvr(Number(e.target.value) || 0)}
+            onChange={(e) => setCvr(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
         <div>
           <label htmlFor="roi-sale" className="block text-xs font-semibold text-[#43162F] mb-1.5">
-            Average Sale Value
+            Average Sale Value ({sym})
           </label>
           <input
             id="roi-sale"
             type="number"
             min={0}
             value={avgSale}
-            onChange={(e) => setAvgSale(Number(e.target.value) || 0)}
+            onChange={(e) => setAvgSale(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
@@ -656,17 +711,23 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
             min={0}
             max={100}
             value={margin}
-            onChange={(e) => setMargin(Number(e.target.value) || 0)}
+            onChange={(e) => setMargin(e.target.value === '' ? 0 : Number(e.target.value))}
             className={inputCls}
           />
         </div>
       </div>
 
+      {hasRangeWarning && (
+        <div role="status" className="p-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-sm">
+          Inputs are clamped for safety: values must be 0 or higher, and percentages must stay between 0% and 100%.
+        </div>
+      )}
+
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
         <div className="p-4 bg-[#FAF6F0] border border-[#E4DAC9] rounded-sm">
           <div className="text-xs text-[#5A575E]">Cost Per Lead</div>
           <div className="font-mono-tabular text-2xl font-semibold text-[#242326] mt-0.5">
-            {metrics.costPerLead.toLocaleString()}
+            {sym}{metrics.costPerLead.toLocaleString()}
           </div>
         </div>
         <div className="p-4 bg-[#FAF6F0] border border-[#E4DAC9] rounded-sm">
@@ -678,7 +739,7 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
         <div className="p-4 bg-[#FAF6F0] border border-[#E4DAC9] rounded-sm">
           <div className="text-xs text-[#5A575E]">Estimated Revenue</div>
           <div className="font-mono-tabular text-2xl font-semibold text-[#242326] mt-0.5">
-            {metrics.estimatedRevenue.toLocaleString()}
+            {sym}{metrics.estimatedRevenue.toLocaleString()}
           </div>
         </div>
         <div className="p-4 bg-[#F5EBF0] border border-[#E4DAC9] rounded-sm">
@@ -692,7 +753,7 @@ export function RoiCalculatorTool({ onRequestReport }: CalcCallbackProps) {
       <div className="text-xs text-[#5A575E] space-y-1 pt-2 border-t border-[#E4DAC9]">
         <div>
           ROAS: <strong className="font-mono-tabular text-[#242326]">{metrics.roas.toFixed(2)}x</strong> ·
-          Gross Profit: <strong className="font-mono-tabular text-[#242326]">{metrics.estimatedGrossProfit.toLocaleString()}</strong> ·
+          Gross Profit: <strong className="font-mono-tabular text-[#242326]">{sym}{metrics.estimatedGrossProfit.toLocaleString()}</strong> ·
           Break-even Customers: <strong className="font-mono-tabular text-[#242326]">{metrics.breakEvenCustomers.toFixed(1)}</strong>
         </div>
         <div>

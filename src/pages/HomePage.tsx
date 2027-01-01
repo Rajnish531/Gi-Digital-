@@ -3,6 +3,12 @@ import { ArrowRight, ChevronDown, MessageCircle } from 'lucide-react';
 import type { ServiceDefinition } from '../data/defaultServices.ts';
 import { DigitalGrowthVisual } from '../components/DigitalGrowthVisual.tsx';
 import { ScrollReveal } from '../components/ScrollReveal.tsx';
+import { ServiceVisual } from '../components/ServiceVisuals.tsx';
+import { GrowthLabThumbnail } from '../components/GrowthLabThumbnails.tsx';
+import {
+  GlobalMarketingDashboardVisual,
+  GlobalSeoWorkspaceVisual,
+} from '../components/GlobalMarketVisuals.tsx';
 
 interface HomePageProps {
   services: Array<ServiceDefinition & { id?: string; isActive?: boolean }>;
@@ -13,38 +19,58 @@ const GROWTH_LAB_PREVIEW = [
   {
     id: 'seo_checker',
     category: 'Live Audit',
-    title: 'Website SEO Checker',
-    description: 'Inspect live public HTML: titles, meta descriptions, H1 hierarchy, canonicals, HTTPS, sitemap, alt tags, and Open Graph.',
+    title: 'Website SEO Audit',
+    description:
+      'Inspect live public HTML for titles, meta descriptions, H1 structure, canonicals, HTTPS, sitemap, alt tags, and Open Graph.',
   },
   {
     id: 'gmb_audit',
-    category: 'Manual Checklist',
+    category: 'Manual Audit',
     title: 'Google Business Profile Audit',
-    description: 'Evaluate profile completeness, local keywords, photo checklist, and review response readiness honestly.',
+    description:
+      'Review profile completeness, local categories, photo checklist, and review response readiness honestly.',
   },
   {
     id: 'social_audit',
-    category: 'Manual Checklist',
-    title: 'Social Media Profile Audit',
-    description: 'Review bio clarity, contact paths, brand consistency, content pillars, and posting rhythm without scraping.',
+    category: 'Manual Audit',
+    title: 'Social Media Audit',
+    description:
+      'Assess bio clarity, contact paths, brand consistency, content pillars, and posting rhythm without scraping.',
   },
   {
     id: 'ads_planner',
-    category: 'Interactive Calculator',
-    title: 'Ads Budget Planner',
-    description: 'Model transparent prospecting, testing, and retargeting splits using your own editable assumptions.',
+    category: 'Simulation',
+    title: 'Ads Budget Calculator',
+    description:
+      'Model transparent prospecting, testing, and retargeting splits using your own editable assumptions.',
   },
   {
     id: 'whatsapp_builder',
-    category: 'Interactive Utility',
-    title: 'WhatsApp Message Builder',
-    description: 'Preview compliant welcome, enquiry, offer, and follow-up templates and generate safe click-to-chat URLs.',
+    category: 'Simulation',
+    title: 'WhatsApp Campaign Builder',
+    description:
+      'Preview compliant welcome, enquiry, offer, and follow-up templates and build safe click-to-chat links.',
+  },
+  {
+    id: 'keyword_ideas',
+    category: 'Simulation',
+    title: 'SEO Keyword Ideas',
+    description:
+      'Generate structured commercial, informational, and local keyword themes without fabricated search volumes.',
   },
   {
     id: 'roi_calculator',
-    category: 'Interactive Calculator',
+    category: 'Simulation',
     title: 'Marketing ROI Calculator',
-    description: 'Calculate cost per lead, estimated customers, revenue, and gross profit using transparent formulas.',
+    description:
+      'Calculate cost per lead, estimated customers, revenue, and gross profit using transparent formulas.',
+  },
+  {
+    id: 'landing_checklist',
+    category: 'Live Audit',
+    title: 'Landing Page Conversion Checker',
+    description:
+      'Combine real HTML signal checks with a focused 5-point UX checklist before scaling paid traffic.',
   },
 ];
 
@@ -88,127 +114,137 @@ export function HomePage({ services, navigate }: HomePageProps) {
   const cleanWhatsApp = rawWhatsApp.replace(/\D+/g, '');
 
   return (
-    <div>
-      {/* 1. Asymmetric Editorial Hero */}
-      <section className="max-w-7xl mx-auto px-5 sm:px-8 pt-10 pb-16 md:pt-16 md:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-8">
-            <div className="space-y-6">
-              <p className="text-xs font-semibold tracking-wider text-[#681F43]">
-                GI DIGITAL by Global Infosoft · India &amp; Global
-              </p>
-
-              <h1 className="font-display text-[clamp(2.25rem,4.1vw,3.6rem)] font-semibold leading-[1.08] tracking-tight text-[#242326] text-balance">
-                Your Business Deserves More Than Just Online Presence.
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#5A575E] leading-relaxed max-w-xl">
-                We turn digital visibility into meaningful business growth through SEO,
-                advertising, automation, and intelligent marketing.
-              </p>
-            </div>
-
-            <div className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => navigate('/growth-lab?tool=seo_checker')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm transition-colors whitespace-nowrap"
-                >
-                  GET A FREE GROWTH AUDIT
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/growth-lab')}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#43162F] bg-[#F3EBDD] hover:bg-[#EAE0CE] border border-[#D8CCB8] rounded-sm transition-colors whitespace-nowrap"
-                >
-                  EXPLORE GROWTH LAB
-                </button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-[#5A575E] pt-3 border-t border-[#E4DAC9]">
-                <span className="whitespace-nowrap">No account needed for basic tools</span>
-                <span className="whitespace-nowrap">Honest preliminary diagnostics</span>
-                <span className="whitespace-nowrap">Zero guaranteed-ranking hype</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 relative">
-            {/* Subtle spinning copper compass ring echoing global growth arrow motif */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 120 120"
-              className="hidden md:block w-24 h-24 absolute -top-7 -right-7 z-10 pointer-events-none animate-gi-slow-spin"
-            >
-              <circle
-                cx="60"
-                cy="60"
-                r="52"
+    <div className="overflow-x-clip">
+      {/* 1. Asymmetric Editorial Hero with Subtle Layered Depth */}
+      <section className="relative bg-gradient-to-b from-[#FAF6F0] via-[#F7F1E7] to-[#FAF6F0] border-b border-[#E4DAC9]/70">
+        {/* Subtle restrained architectural grid backdrop */}
+        <svg
+          aria-hidden="true"
+          className="hidden lg:block pointer-events-none absolute inset-0 w-full h-full opacity-[0.38]"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <pattern id="giHeroGrid" width="72" height="72" patternUnits="userSpaceOnUse">
+              <path
+                d="M 72 0 L 0 0 0 72"
                 fill="none"
-                stroke="#C79A62"
-                strokeWidth="1.2"
-                strokeDasharray="6 8"
-                strokeOpacity="0.6"
+                stroke="#E4DAC9"
+                strokeWidth="0.8"
               />
-              <circle cx="60" cy="8" r="3" fill="#681F43" />
-              <circle cx="60" cy="112" r="2.5" fill="#C79A62" />
-            </svg>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#giHeroGrid)" />
+        </svg>
 
-            <div className="h-full min-h-[280px] sm:min-h-[380px] rounded-sm overflow-hidden border border-[#E4DAC9] bg-[#F3EBDD]">
-              <img
-                src="/src/assets/images/gi_hero_artwork_1798710112191.jpg"
-                alt="Architectural sculpture representing measured digital growth in warm ivory, brushed copper, and deep burgundy glass"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover animate-gi-hero-drift"
-              />
+        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 pt-8 pb-14 md:pt-12 md:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-6 flex flex-col justify-center space-y-6 lg:space-y-7">
+              <div className="space-y-5">
+                <p className="animate-gi-hero-settle text-xs font-semibold tracking-wider text-[#681F43]">
+                  GI DIGITAL by Global Infosoft · India &amp; Global
+                </p>
+
+                <h1 className="animate-gi-hero-settle font-display text-[clamp(2.25rem,4.2vw,3.65rem)] font-semibold leading-[1.06] tracking-tight text-[#242326] text-balance">
+                  Your Business Deserves More Than Just Online Presence.
+                </h1>
+
+                <p className="animate-gi-hero-settle text-base sm:text-lg text-[#5A575E] leading-relaxed max-w-xl">
+                  We turn digital visibility into meaningful business growth through SEO,
+                  advertising, automation, and intelligent marketing.
+                </p>
+              </div>
+
+              <div className="space-y-5 animate-gi-hero-settle">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/growth-lab?tool=seo_checker')}
+                    className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-semibold tracking-wide text-[#FAF6F0] bg-[#681F43] hover:bg-[#43162F] rounded-sm transition-all duration-200 shadow-sm hover:shadow-md whitespace-nowrap"
+                  >
+                    GET A FREE GROWTH AUDIT
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/growth-lab')}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-xs sm:text-sm font-semibold tracking-wide text-[#43162F] bg-[#F3EBDD] hover:bg-white border border-[#D8CCB8] hover:border-[#681F43]/50 rounded-sm transition-colors duration-200 whitespace-nowrap"
+                  >
+                    EXPLORE GROWTH LAB
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-[#5A575E] pt-3 border-t border-[#D8CCB8]">
+                  <span className="whitespace-nowrap">No account needed for basic tools</span>
+                  <span className="whitespace-nowrap">Honest preliminary diagnostics</span>
+                  <span className="whitespace-nowrap">Zero guaranteed-ranking hype</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 relative">
+              <div className="relative">
+                {/* Decorative offset copper architectural frame */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute -bottom-2.5 -right-2.5 top-3 left-3 border border-[#C79A62]/55 rounded-sm pointer-events-none"
+                />
+
+                {/* Live Interactive Global SEO & Worldwide Ranking Workspace (accurate world-atlas map) */}
+                <div className="relative">
+                  <GlobalSeoWorkspaceVisual variant="hero" />
+                </div>
+              </div>
+              <p className="mt-5 text-[11px] text-[#5A575E] text-right hidden sm:block">
+                Click any country on the map to inspect illustrative SERP rankings (Demo Data)
+              </p>
             </div>
           </div>
-        </div>
 
-        {/* Full-width quiet capability strip below hero split */}
-        <div className="mt-12 pt-8 border-t border-[#E4DAC9] grid grid-cols-2 lg:grid-cols-4 gap-8">
-          <div>
-            <div className="font-mono-tabular text-sm font-medium text-[#681F43]">01</div>
-            <div className="font-semibold text-sm text-[#242326] mt-1">Search &amp; Local SEO</div>
-            <p className="text-xs text-[#5A575E] mt-1 leading-relaxed">
-              Technical clarity and local visibility grounded in clean site structure.
-            </p>
+          {/* Full-width quiet capability strip below hero split */}
+          <div className="mt-14 pt-8 border-t border-[#D8CCB8] grid grid-cols-2 lg:grid-cols-4 gap-8 animate-gi-fade-up gi-delay-4">
+            {[
+              {
+                num: '01',
+                title: 'Search & Local SEO',
+                text: 'Technical clarity and local visibility grounded in clean site structure.',
+              },
+              {
+                num: '02',
+                title: 'Paid Social Ads',
+                text: 'Disciplined Facebook & Instagram lead campaigns with clear tracking.',
+              },
+              {
+                num: '03',
+                title: 'WhatsApp Workflows',
+                text: 'Fast, consent-based click-to-chat journeys and reply templates.',
+              },
+              {
+                num: '04',
+                title: 'Conversion & CRM',
+                text: 'Structured landing pages and lead pipelines so enquiries do not slip away.',
+              },
+            ].map((item) => (
+              <div key={item.num}>
+                <div className="font-mono-tabular text-sm font-medium text-[#681F43]">
+                  {item.num}
+                </div>
+                <div className="font-semibold text-sm text-[#242326] mt-1">{item.title}</div>
+                <p className="text-xs text-[#5A575E] mt-1 leading-relaxed">{item.text}</p>
+              </div>
+            ))}
           </div>
-          <div>
-            <div className="font-mono-tabular text-sm font-medium text-[#681F43]">02</div>
-            <div className="font-semibold text-sm text-[#242326] mt-1">Paid Social Ads</div>
-            <p className="text-xs text-[#5A575E] mt-1 leading-relaxed">
-              Disciplined Facebook &amp; Instagram lead campaigns with clear tracking.
-            </p>
-          </div>
-          <div>
-            <div className="font-mono-tabular text-sm font-medium text-[#681F43]">03</div>
-            <div className="font-semibold text-sm text-[#242326] mt-1">WhatsApp Workflows</div>
-            <p className="text-xs text-[#5A575E] mt-1 leading-relaxed">
-              Fast, consent-based click-to-chat journeys and reply templates.
-            </p>
-          </div>
-          <div>
-            <div className="font-mono-tabular text-sm font-medium text-[#681F43]">04</div>
-            <div className="font-semibold text-sm text-[#242326] mt-1">Conversion &amp; CRM</div>
-            <p className="text-xs text-[#5A575E] mt-1 leading-relaxed">
-              Structured landing pages and lead pipelines so enquiries do not slip away.
-            </p>
-          </div>
-        </div>
 
-        {/* Interactive Animated Digital Marketing Growth Ecosystem */}
-        <ScrollReveal className="mt-16" delayMs={80}>
-          <DigitalGrowthVisual navigate={navigate} />
-        </ScrollReveal>
+          {/* Interactive Animated Digital Marketing Growth Ecosystem */}
+          <ScrollReveal className="mt-16" delayMs={80}>
+            <DigitalGrowthVisual navigate={navigate} />
+          </ScrollReveal>
+        </div>
       </section>
 
-      {/* 2. Services Overview — Asymmetric numbered editorial grid */}
-      <section className="bg-white border-y border-[#E4DAC9] py-20">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-12 border-b border-[#E4DAC9]">
+      {/* 2. Services Overview — Image-Rich Editorial Showcase */}
+      <section className="bg-white border-b border-[#E4DAC9] py-20">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+          <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-8 border-b border-[#E4DAC9]">
             <div className="space-y-3 max-w-2xl">
               <p className="text-xs font-semibold tracking-wider text-[#9F7541]">
                 Core Capabilities
@@ -220,47 +256,140 @@ export function HomePage({ services, navigate }: HomePageProps) {
             <button
               type="button"
               onClick={() => navigate('/services')}
-              className="inline-flex items-center gap-2 text-sm font-semibold text-[#681F43] hover:text-[#43162F] whitespace-nowrap shrink-0"
+              className="group inline-flex items-center gap-2 text-sm font-semibold text-[#681F43] hover:text-[#43162F] whitespace-nowrap shrink-0"
             >
               View all 8 services
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
-          </div>
+          </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 border-b border-[#E4DAC9]">
-            {services.slice(0, 8).map((service, idx) => (
-              <div
-                key={service.slug}
-                className="py-8 md:p-7 md:border-b md:border-r border-[#E4DAC9] flex flex-col justify-between gap-6 hover:bg-[#FAF6F0]/70 transition-colors"
-              >
-                <div className="space-y-3">
-                  <div className="font-mono-tabular text-xs font-medium text-[#9F7541]">
-                    {String(idx + 1).padStart(2, '0')}
-                  </div>
-                  <h3 className="font-display text-xl font-semibold text-[#242326] leading-snug">
-                    {service.shortTitle}
-                  </h3>
-                  <p className="text-sm text-[#5A575E] leading-relaxed">
-                    {service.summary}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate(`/services/${service.slug}`)}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#681F43] hover:text-[#43162F] self-start"
-                >
-                  Explore scope
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
+          {/* Asymmetric Bento Hierarchy: 2 Wide Featured Horizontal Cards + 6 Functional Editorial Cards */}
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {services.slice(0, 2).map((service, idx) => (
+                <ScrollReveal key={service.slug} delayMs={idx * 70}>
+                  <article
+                    onClick={() => navigate(`/services/${service.slug}`)}
+                    className="group gi-card-lift h-full cursor-pointer bg-[#FAF6F0]/65 hover:bg-white border border-[#E4DAC9] hover:border-[#681F43]/70 rounded-sm overflow-hidden grid grid-cols-1 sm:grid-cols-12 items-stretch"
+                  >
+                    <div className="sm:col-span-7">
+                      <ServiceVisual
+                        slug={service.slug}
+                        aspectClassName="aspect-[4/3] sm:aspect-auto sm:h-full sm:min-h-[260px]"
+                        className="border-b sm:border-b-0 sm:border-r border-[#E4DAC9]"
+                        priority={idx === 0}
+                        variant="card"
+                      />
+                    </div>
+                    <div className="sm:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-4">
+                      <div className="space-y-2">
+                        <div className="font-mono-tabular text-xs font-medium text-[#9F7541]">
+                          0{idx + 1} · Marquee Service
+                        </div>
+                        <h3 className="font-display text-2xl font-semibold text-[#242326] leading-snug group-hover:text-[#681F43] transition-colors">
+                          {service.shortTitle}
+                        </h3>
+                        <p className="text-sm text-[#5A575E] leading-relaxed">{service.summary}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/services/${service.slug}`);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#681F43] hover:text-[#43162F] w-fit"
+                      >
+                        Explore scope
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </button>
+                    </div>
+                  </article>
+                </ScrollReveal>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {services.slice(2, 8).map((service, idx) => (
+                <ScrollReveal key={service.slug} delayMs={(idx % 3) * 60}>
+                  <article
+                    onClick={() => navigate(`/services/${service.slug}`)}
+                    className="group gi-card-lift h-full cursor-pointer bg-[#FAF6F0]/45 hover:bg-white border border-[#E4DAC9] hover:border-[#681F43]/70 rounded-sm overflow-hidden flex flex-col justify-between"
+                  >
+                    <div>
+                      <ServiceVisual
+                        slug={service.slug}
+                        aspectClassName="aspect-[4/3]"
+                        className="border-b border-[#E4DAC9]"
+                        variant="card"
+                      />
+                      <div className="p-5 sm:p-6 space-y-2.5">
+                        <div className="font-mono-tabular text-xs font-medium text-[#9F7541]">
+                          {String(idx + 3).padStart(2, '0')}
+                        </div>
+                        <h3 className="font-display text-xl font-semibold text-[#242326] leading-snug group-hover:text-[#681F43] transition-colors">
+                          {service.shortTitle}
+                        </h3>
+                        <p className="text-sm text-[#5A575E] leading-relaxed line-clamp-3">
+                          {service.summary}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/services/${service.slug}`);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#681F43] hover:text-[#43162F]"
+                      >
+                        Explore scope
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                      </button>
+                    </div>
+                  </article>
+                </ScrollReveal>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Growth Lab Showcase — Our Main USP */}
+      {/* 2B. Dedicated Global Digital Marketing Coverage Showcase */}
+      <section className="bg-[#FAF6F0] border-b border-[#E4DAC9] py-20">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+          <ScrollReveal className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <p className="text-xs font-semibold tracking-wider text-[#681F43]">
+                India &amp; International Reach
+              </p>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#242326] text-balance">
+                Global digital marketing intelligence built for multi-country growth.
+              </h2>
+              <p className="text-sm sm:text-base text-[#5A575E] leading-relaxed">
+                Explore how we structure search, paid media, messaging, and reporting across India,
+                USA, UK, Canada, UAE, Australia, Germany, and Singapore.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/services/seo-services')}
+              className="group inline-flex items-center gap-2 text-sm font-semibold text-[#681F43] hover:text-[#43162F] whitespace-nowrap shrink-0"
+            >
+              Explore Global SEO
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
+          </ScrollReveal>
+
+          <ScrollReveal delayMs={60}>
+            <GlobalMarketingDashboardVisual />
+          </ScrollReveal>
+        </div>
+      </section>
+
+      {/* 3. Growth Lab Showcase — All 8 Tools with Unique Visuals */}
       <section className="py-20 max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-12">
+        <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center mb-12">
           <div className="lg:col-span-6 space-y-4">
             <p className="text-xs font-semibold tracking-wider text-[#681F43]">
               GI DIGITAL Growth Lab
@@ -270,60 +399,77 @@ export function HomePage({ services, navigate }: HomePageProps) {
             </h2>
             <p className="text-sm sm:text-base text-[#5A575E] leading-relaxed max-w-xl">
               Every tool clearly states whether it runs a live public HTML inspection, a guided
-              manual checklist, or an interactive planning calculation. No fake scores, no forced
-              signup wall.
+              manual audit, or an interactive planning simulation. No fake scores, no forced signup
+              wall.
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={() => navigate('/growth-lab')}
-                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#43162F] hover:bg-[#681F43] rounded-sm transition-colors"
+                className="group inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-[#FAF6F0] bg-[#43162F] hover:bg-[#681F43] rounded-sm transition-colors"
               >
                 Open All 8 Growth Lab Tools
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
             </div>
           </div>
 
           <div className="lg:col-span-6">
-            <div className="aspect-[16/9] rounded-sm overflow-hidden border border-[#E4DAC9] bg-[#242326]">
+            <div className="aspect-[16/9] rounded-sm overflow-hidden border border-[#E4DAC9] bg-[#242326] shadow-[0_20px_40px_-28px_rgba(36,35,38,0.4)]">
               <img
-                src="/src/assets/images/gi_growth_lab_editorial_1798710113220.jpg"
+                src="/assets/3d/growthlab-studio.webp"
                 alt="Editorial strategy table with ivory paper grids, burgundy notebook, and copper architectural ruler"
+                width={1100}
+                height={620}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>
           </div>
-        </div>
-
-        <ScrollReveal className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {GROWTH_LAB_PREVIEW.map((tool) => (
-            <button
-              key={tool.id}
-              type="button"
-              onClick={() => navigate(`/growth-lab?tool=${tool.id}`)}
-              className="text-left bg-white border border-[#E4DAC9] hover:border-[#681F43] hover:-translate-y-0.5 rounded-sm p-6 flex flex-col justify-between gap-5 transition-all duration-200 group"
-            >
-              <div className="space-y-2.5">
-                <div className="text-xs font-medium text-[#9F7541]">{tool.category}</div>
-                <h3 className="font-display text-xl font-semibold text-[#242326] group-hover:text-[#681F43] transition-colors">
-                  {tool.title}
-                </h3>
-                <p className="text-sm text-[#5A575E] leading-relaxed">{tool.description}</p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#681F43]">
-                Try tool
-                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </span>
-            </button>
-          ))}
         </ScrollReveal>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {GROWTH_LAB_PREVIEW.map((tool, idx) => (
+            <ScrollReveal key={tool.id} delayMs={(idx % 4) * 55}>
+              <button
+                type="button"
+                onClick={() => navigate(`/growth-lab?tool=${tool.id}`)}
+                className="w-full h-full text-left gi-tilt-card bg-white border border-[#E4DAC9] hover:border-[#681F43] rounded-sm overflow-hidden flex flex-col justify-between group"
+              >
+                <div>
+                  <div className="aspect-[16/9] border-b border-[#E4DAC9] overflow-hidden bg-[#FAF6F0]">
+                    <GrowthLabThumbnail
+                      toolId={tool.id}
+                      className="transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    />
+                  </div>
+                  <div className="p-5 space-y-2">
+                    <div className="text-xs font-medium text-[#9F7541]">{tool.category}</div>
+                    <h3 className="font-display text-lg font-semibold text-[#242326] group-hover:text-[#681F43] transition-colors leading-snug">
+                      {tool.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#5A575E] leading-relaxed">
+                      {tool.description}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-5 pb-5 pt-1">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#681F43]">
+                    Try tool
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </button>
+            </ScrollReveal>
+          ))}
+        </div>
       </section>
 
       {/* 4. How It Works */}
       <section id="how-it-works" className="bg-[#43162F] text-[#F3EBDD] py-20">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
+        <ScrollReveal className="max-w-7xl mx-auto px-5 sm:px-8 space-y-12">
           <div className="max-w-2xl space-y-3">
             <p className="text-xs font-semibold tracking-wider text-[#C79A62]">How We Work</p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#FAF6F0] text-balance">
@@ -336,22 +482,26 @@ export function HomePage({ services, navigate }: HomePageProps) {
               {
                 step: '01',
                 title: 'Run a Preliminary Check',
-                detail: 'Use Growth Lab tools to inspect your website HTML, local profile checklist, or ad economics immediately.',
+                detail:
+                  'Use Growth Lab tools to inspect your website HTML, local profile checklist, or ad economics immediately.',
               },
               {
                 step: '02',
                 title: 'Share Business Goals',
-                detail: 'Optionally request a detailed expert review with your city, service priority, and budget comfort.',
+                detail:
+                  'Optionally request a detailed expert review with your city, service priority, and budget comfort.',
               },
               {
                 step: '03',
                 title: 'Receive a Clear Plan',
-                detail: 'We review every enquiry manually and prepare a prioritized roadmap with transparent scope and limitations.',
+                detail:
+                  'We review every enquiry manually and prepare a prioritized roadmap with transparent scope and limitations.',
               },
               {
                 step: '04',
                 title: 'Execute & Measure',
-                detail: 'Implement fixes, launch tracked campaigns, and monitor actual enquiry quality through clean follow-up.',
+                detail:
+                  'Implement fixes, launch tracked campaigns, and monitor actual enquiry quality through clean follow-up.',
               },
             ].map((item) => (
               <div key={item.step} className="space-y-3">
@@ -361,35 +511,37 @@ export function HomePage({ services, navigate }: HomePageProps) {
               </div>
             ))}
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* 5. Why Choose Us + Honesty Commitment */}
       <section className="max-w-7xl mx-auto px-5 sm:px-8 py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-6">
             <div className="aspect-[4/3] rounded-sm overflow-hidden border border-[#E4DAC9] bg-[#F3EBDD]">
               <img
-                src="/src/assets/images/gi_strategy_workspace_1798710112581.jpg"
+                src="/assets/3d/agency-methodology.webp"
                 alt="Calm editorial agency meeting room with warm ivory walls, burgundy chairs, dark graphite table, and copper light"
+                width={1000}
+                height={750}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>
           </div>
 
           <div className="lg:col-span-6 space-y-6">
-            <p className="text-xs font-semibold tracking-wider text-[#9F7541]">
-              Why GI DIGITAL
-            </p>
+            <p className="text-xs font-semibold tracking-wider text-[#9F7541]">Why GI DIGITAL</p>
             <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#242326] text-balance">
               Built on plain reporting and zero fabricated proof.
             </h2>
             <p className="text-sm sm:text-base text-[#5A575E] leading-relaxed">
               Many agency websites display invented client logos, placeholder star ratings, and
-              guaranteed ranking promises. We intentionally omit unverified claims. Case studies
-              and client outcomes are published here only when real, verifiable project data is
-              approved for sharing.
+              guaranteed ranking promises. We intentionally omit unverified claims. Case studies and
+              client outcomes are published here only when real, verifiable project data is approved
+              for sharing.
             </p>
 
             <ul className="space-y-4 pt-2 border-t border-[#E4DAC9]">
@@ -398,7 +550,8 @@ export function HomePage({ services, navigate }: HomePageProps) {
                 <div>
                   <div className="text-sm font-semibold text-[#242326]">Clear Scope Before Spend</div>
                   <p className="text-sm text-[#5A575E] mt-0.5">
-                    Every proposal separates technical fixes, content deliverables, and optional paid ad spend.
+                    Every proposal separates technical fixes, content deliverables, and optional paid
+                    ad spend.
                   </p>
                 </div>
               </li>
@@ -407,7 +560,8 @@ export function HomePage({ services, navigate }: HomePageProps) {
                 <div>
                   <div className="text-sm font-semibold text-[#242326]">Ownership Stays With You</div>
                   <p className="text-sm text-[#5A575E] mt-0.5">
-                    Your website domain, ad accounts, pixel history, and enquiry database remain yours.
+                    Your website domain, ad accounts, pixel history, and enquiry database remain
+                    yours.
                   </p>
                 </div>
               </li>
@@ -416,13 +570,14 @@ export function HomePage({ services, navigate }: HomePageProps) {
                 <div>
                   <div className="text-sm font-semibold text-[#242326]">Consent-First Lead Systems</div>
                   <p className="text-sm text-[#5A575E] mt-0.5">
-                    No unsolicited WhatsApp blasting or purchased email lists — just clean inbound growth.
+                    No unsolicited WhatsApp blasting or purchased email lists — just clean inbound
+                    growth.
                   </p>
                 </div>
               </li>
             </ul>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* 6. Industries Served */}
@@ -438,7 +593,10 @@ export function HomePage({ services, navigate }: HomePageProps) {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 border-t border-[#D8CCB8] pt-6">
             {INDUSTRIES.map((ind) => (
-              <div key={ind} className="text-sm font-medium text-[#242326] py-1.5 border-b border-[#D8CCB8]/60">
+              <div
+                key={ind}
+                className="text-sm font-medium text-[#242326] py-1.5 border-b border-[#D8CCB8]/60"
+              >
                 {ind}
               </div>
             ))}
@@ -468,15 +626,13 @@ export function HomePage({ services, navigate }: HomePageProps) {
                 >
                   <span>{faq.q}</span>
                   <ChevronDown
-                    className={`w-4 h-4 shrink-0 text-[#681F43] transition-transform ${
+                    className={`w-4 h-4 shrink-0 text-[#681F43] transition-transform duration-200 ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <p className="pb-5 text-sm text-[#5A575E] leading-relaxed max-w-2xl">
-                    {faq.a}
-                  </p>
+                  <p className="pb-5 text-sm text-[#5A575E] leading-relaxed max-w-2xl">{faq.a}</p>
                 )}
               </div>
             );
@@ -500,10 +656,10 @@ export function HomePage({ services, navigate }: HomePageProps) {
             <button
               type="button"
               onClick={() => navigate('/contact')}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#F3EBDD] text-[#43162F] hover:bg-white rounded-sm transition-colors whitespace-nowrap"
+              className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold bg-[#F3EBDD] text-[#43162F] hover:bg-white rounded-sm transition-colors whitespace-nowrap"
             >
               Request a Proposal
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
             </button>
             {cleanWhatsApp && (
               <a

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react';
 import { DEFAULT_SERVICES } from '../data/defaultServices.ts';
 import { captureUtmAttribution } from '../utils/utm.ts';
@@ -36,6 +36,7 @@ export function LeadCaptureForm({
   submitLabel = 'Submit Enquiry',
   onSuccess,
 }: LeadCaptureFormProps) {
+  const formId = useId();
   const [fullName, setFullName] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [mobile, setMobile] = useState('');
@@ -57,10 +58,10 @@ export function LeadCaptureForm({
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
 
   useEffect(() => {
-    if (defaultWebsiteUrl && !websiteUrl) {
+    if (defaultWebsiteUrl) {
       setWebsiteUrl(defaultWebsiteUrl);
     }
-  }, [defaultWebsiteUrl, websiteUrl]);
+  }, [defaultWebsiteUrl]);
 
   useEffect(() => {
     if (defaultService) {
@@ -107,7 +108,7 @@ export function LeadCaptureForm({
           utmMedium: utm.utmMedium,
           utmCampaign: utm.utmCampaign,
           referrer: utm.referrer,
-          consentContact: true,
+          consentContact,
           consentMarketing,
           companyFax,
         }),
@@ -211,9 +212,9 @@ export function LeadCaptureForm({
 
       {/* Anti-spam honeypot */}
       <div className="hidden" aria-hidden="true">
-        <label htmlFor="companyFax">Do not fill this field</label>
+        <label htmlFor={`${formId}-fax`}>Do not fill this field</label>
         <input
-          id="companyFax"
+          id={`${formId}-fax`}
           name="companyFax"
           type="text"
           tabIndex={-1}
@@ -225,11 +226,11 @@ export function LeadCaptureForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="lead-full-name" className={labelCls}>
+          <label htmlFor={`${formId}-full-name`} className={labelCls}>
             Full Name *
           </label>
           <input
-            id="lead-full-name"
+            id={`${formId}-full-name`}
             type="text"
             required
             value={fullName}
@@ -240,11 +241,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-business-name" className={labelCls}>
+          <label htmlFor={`${formId}-business-name`} className={labelCls}>
             Business Name *
           </label>
           <input
-            id="lead-business-name"
+            id={`${formId}-business-name`}
             type="text"
             required
             value={businessName}
@@ -255,11 +256,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-mobile" className={labelCls}>
+          <label htmlFor={`${formId}-mobile`} className={labelCls}>
             Mobile Number *
           </label>
           <input
-            id="lead-mobile"
+            id={`${formId}-mobile`}
             type="tel"
             required
             value={mobile}
@@ -270,11 +271,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-email" className={labelCls}>
+          <label htmlFor={`${formId}-email`} className={labelCls}>
             Email Address
           </label>
           <input
-            id="lead-email"
+            id={`${formId}-email`}
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -308,11 +309,11 @@ export function LeadCaptureForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label htmlFor="lead-website" className={labelCls}>
+          <label htmlFor={`${formId}-website`} className={labelCls}>
             Website or Profile URL
           </label>
           <input
-            id="lead-website"
+            id={`${formId}-website`}
             type="text"
             value={websiteUrl}
             onChange={(e) => setWebsiteUrl(e.target.value)}
@@ -322,11 +323,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-service" className={labelCls}>
+          <label htmlFor={`${formId}-service`} className={labelCls}>
             Interested Service *
           </label>
           <select
-            id="lead-service"
+            id={`${formId}-service`}
             value={interestedService}
             onChange={(e) => setInterestedService(e.target.value)}
             className={inputCls}
@@ -342,11 +343,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-city" className={labelCls}>
+          <label htmlFor={`${formId}-city`} className={labelCls}>
             City
           </label>
           <input
-            id="lead-city"
+            id={`${formId}-city`}
             type="text"
             value={city}
             onChange={(e) => setCity(e.target.value)}
@@ -356,11 +357,11 @@ export function LeadCaptureForm({
         </div>
 
         <div>
-          <label htmlFor="lead-country" className={labelCls}>
+          <label htmlFor={`${formId}-country`} className={labelCls}>
             Country
           </label>
           <input
-            id="lead-country"
+            id={`${formId}-country`}
             type="text"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
@@ -371,11 +372,11 @@ export function LeadCaptureForm({
       </div>
 
       <div>
-        <label htmlFor="lead-budget" className={labelCls}>
+        <label htmlFor={`${formId}-budget`} className={labelCls}>
           Monthly Marketing Budget (Optional)
         </label>
         <select
-          id="lead-budget"
+          id={`${formId}-budget`}
           value={monthlyBudget}
           onChange={(e) => setMonthlyBudget(e.target.value)}
           className={inputCls}
@@ -390,11 +391,11 @@ export function LeadCaptureForm({
       </div>
 
       <div>
-        <label htmlFor="lead-requirement" className={labelCls}>
+        <label htmlFor={`${formId}-requirement`} className={labelCls}>
           Additional Requirement (Optional)
         </label>
         <textarea
-          id="lead-requirement"
+          id={`${formId}-requirement`}
           rows={3}
           value={requirement}
           onChange={(e) => setRequirement(e.target.value)}

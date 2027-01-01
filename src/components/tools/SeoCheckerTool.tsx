@@ -35,6 +35,7 @@ export function SeoCheckerTool({ onRequestReport, navigate }: SeoCheckerToolProp
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SeoAuditResult | null>(null);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const runCheck = async (e: FormEvent) => {
     e.preventDefault();
@@ -65,23 +66,30 @@ export function SeoCheckerTool({ onRequestReport, navigate }: SeoCheckerToolProp
     }
   };
 
-  const handleDownloadPdf = () => {
-    if (!result) return;
-    downloadAuditReportPdf({
-      title: 'Website Technical SEO Preliminary Audit',
-      referenceCode,
-      target: result.finalUrl,
-      modeLabel: 'Live Preliminary HTML Audit',
-      generatedAt: result.checkedAt,
-      summaryLine: `${result.summary.passed} passed · ${result.summary.warnings} warnings · ${result.summary.issues} issues (HTTP ${result.httpStatus}, ${result.responseTimeMs}ms)`,
-      lines: result.findings.map((f) => ({
-        label: f.label,
-        status: `${f.status} / ${f.priority} priority`,
-        detail: f.observed,
-        recommendation: f.recommendation,
-      })),
-      limitations: result.limitations,
-    });
+  const handleDownloadPdf = async () => {
+    if (!result || exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      await downloadAuditReportPdf({
+        title: 'Website Technical SEO Preliminary Audit',
+        referenceCode,
+        target: result.finalUrl,
+        modeLabel: 'Live Preliminary HTML Audit',
+        generatedAt: result.checkedAt,
+        summaryLine: `${result.summary.passed} passed · ${result.summary.warnings} warnings · ${result.summary.issues} issues (HTTP ${result.httpStatus}, ${result.responseTimeMs}ms)`,
+        lines: result.findings.map((f) => ({
+          label: f.label,
+          status: `${f.status} / ${f.priority} priority`,
+          detail: f.observed,
+          recommendation: f.recommendation,
+        })),
+        limitations: result.limitations,
+      });
+    } catch {
+      setError('Could not generate the PDF export right now. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   return (
@@ -204,11 +212,12 @@ export function SeoCheckerTool({ onRequestReport, navigate }: SeoCheckerToolProp
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] rounded-sm"
+                  disabled={exportingPdf}
+                  onClick={() => void handleDownloadPdf()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#43162F] bg-[#F3EBDD] border border-[#D8CCB8] hover:bg-[#EAE0CE] disabled:opacity-60 rounded-sm"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Export PDF
+                  {exportingPdf ? 'Preparing PDF…' : 'Export PDF'}
                 </button>
                 {referenceCode && (
                   <button

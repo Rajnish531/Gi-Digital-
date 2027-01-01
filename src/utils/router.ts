@@ -52,29 +52,44 @@ export function useAppRouter() {
   return { route, navigate };
 }
 
-export function updatePageMeta(title: string, description: string, canonicalPath?: string) {
+export function updatePageMeta(
+  title: string,
+  description: string,
+  canonicalPath?: string,
+  options?: { noIndex?: boolean },
+) {
   document.title = title;
-  let desc = document.querySelector('meta[name="description"]');
-  if (!desc) {
-    desc = document.createElement('meta');
-    desc.setAttribute('name', 'description');
-    document.head.appendChild(desc);
-  }
-  desc.setAttribute('content', description);
+  const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
+    let el = document.querySelector(selector);
+    if (!el) {
+      el = document.createElement('meta');
+      el.setAttribute(attr, key);
+      document.head.appendChild(el);
+    }
+    el.setAttribute('content', value);
+  };
 
-  let ogTitle = document.querySelector('meta[property="og:title"]');
-  if (ogTitle) ogTitle.setAttribute('content', title);
-
-  let ogDesc = document.querySelector('meta[property="og:description"]');
-  if (ogDesc) ogDesc.setAttribute('content', description);
+  setMeta('meta[name="description"]', 'name', 'description', description);
+  setMeta('meta[property="og:title"]', 'property', 'og:title', title);
+  setMeta('meta[property="og:description"]', 'property', 'og:description', description);
+  setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+  setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
+  setMeta(
+    'meta[name="robots"]',
+    'name',
+    'robots',
+    options?.noIndex ? 'noindex, nofollow' : 'index, follow',
+  );
 
   if (canonicalPath) {
+    const absoluteUrl = `${window.location.origin}${canonicalPath}`;
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement('link');
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute('href', `${window.location.origin}${canonicalPath}`);
+    canonical.setAttribute('href', absoluteUrl);
+    setMeta('meta[property="og:url"]', 'property', 'og:url', absoluteUrl);
   }
 }
